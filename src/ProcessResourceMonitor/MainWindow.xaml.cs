@@ -8,6 +8,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using ProcessResourceMonitor.Controls;
 using ProcessResourceMonitor.Core.Models;
+using ProcessResourceMonitor.Core.Sampling;
 using ProcessResourceMonitor.Core.Storage;
 using ProcessResourceMonitor.Models;
 using ProcessResourceMonitor.Services;
@@ -21,6 +22,7 @@ public partial class MainWindow : Window
     private readonly HistoryStore _history;
     private readonly MainViewModel _vm = new();
     private readonly ProcessSampler _sampler = new(TimeSpan.FromSeconds(1));
+    private readonly SystemSampler _systemSampler = new();
     private readonly DispatcherTimer _viewDebounce;
     private readonly DispatcherTimer _statusTimer;
 
@@ -48,6 +50,11 @@ public partial class MainWindow : Window
     private ChartPoint? _cpuHoverPoint;
     private ChartPoint? _memHoverPoint;
     private bool _initialSelectionDone;
+    private bool _systemTicked;
+    private bool _overviewCollapsed;
+    private bool _processCollapsed;
+    private bool _layoutReady;
+    private double _overviewHeight = 390;
 
     public MainWindow(AppSettings settings, HistoryStore history)
     {
@@ -90,6 +97,9 @@ public partial class MainWindow : Window
         CpuChart.HoverChanged += (_, e) => { _cpuHoverPoint = e.Point; UpdateChartStats(); };
         MemChart.HoverChanged += (_, e) => { _memHoverPoint = e.Point; UpdateChartStats(); };
 
+        Overview.CollapseToggled += (_, _) => ToggleOverviewCollapsed();
+        Overview.ThemeToggleRequested += (_, _) => ToggleTheme();
+
         _sampler.SampleCompleted += OnSampleCompleted;
         _vm.PropertyChanged += (_, e) =>
         {
@@ -102,14 +112,111 @@ public partial class MainWindow : Window
         UpdateSortLabels();
         UpdateStatusUi();
         UpdateEmptyState();
+        InitLayout();
 
         Loaded += (_, _) =>
         {
             SetupTrayIcon();
             _sampler.Start();
+            StartSystemSampling();
         };
         StateChanged += Window_StateChanged;
+        Splitter.DragCompleted += Splitter_DragCompleted;
         Closed += (_, _) => ShutdownServices();
+    }
+
+    /* ================= 布局：分栏与折叠 ================= */
+
+    private void InitLayout()
+    {
+        _overviewCollapsed = _settings.OverviewCollapsed;
+        _processCollapsed = _settings.ProcessCollapsed;
+        if (_settings.OverviewHeight is double h && h >= 240)
+            _overviewHeight = h;
+
+        ApplyLayout();
+        _layoutReady = true;
+    }
+
+    private void ApplyLayout()
+    {
+        if (_overviewCollapsed && _processCollapsed)
+            _processCollapsed = false;
+
+        if (_overviewCollapsed)
+        {
+            OverviewRow.Height = GridLength.Auto;
+            OverviewRow.MinHeight = 0;
+            ProcessRow.Height = new GridLength(1, GridUnitType.Star);
+            SplitterRow.Height = new GridLength(0);
+            Splitter.Visibility = Visibility.Collapsed;
+        }
+        else if (_processCollapsed)
+        {
+            OverviewRow.Height = new GridLength(1, GridUnitType.Star);
+            OverviewRow.MinHeight = 0;
+            ProcessRow.Height = new GridLength(28);
+            SplitterRow.Height = new GridLength(0);
+            Splitter.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            OverviewRow.Height = new GridLength(_overviewHeight);
+            OverviewRow.MinHeight = 260;
+            ProcessRow.Height = new GridLength(1, GridUnitType.Star);
+            SplitterRow.Height = new GridLength(9);
+            Splitter.Visibility = Visibility.Visible;
+        }
+
+        Overview.SetCollapsed(_overviewCollapsed);
+        ProcessArea.Visibility = _processCollapsed ? Visibility.Collapsed : Visibility.Visible;
+        ProcCollapseGlyph.Text = _processCollapsed ? "\uE70D" : "\uE70E";
+        UpdateProcHead();
+    }
+
+    private void ToggleOverviewCollapsed()
+    {
+        if (!_layoutReady) return;
+        _overviewCollapsed = !_overviewCollapsed;
+        if (_overviewCollapsed)
+        {
+            // 记录当前高度供展开后恢复
+            if (OverviewRow.Height.IsAbsolute)
+                _overviewHeight = OverviewRow.Height.Value;
+        }
+        ApplyLayout();
+        _settings.OverviewCollapsed = _overviewCollapsed;
+        _settings.ProcessCollapsed = _processCollapsed;
+        RememberOverviewHeight();
+        _settings.Save();
+    }
+
+    private void ProcCollapseButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_layoutReady) return;
+        _processCollapsed = !_processCollapsed;
+        if (!_overviewCollapsed && OverviewRow.Height.IsAbsolute)
+            _overviewHeight = OverviewRow.Height.Value;
+        ApplyLayout();
+        _settings.ProcessCollapsed = _processCollapsed;
+        RememberOverviewHeight();
+        _settings.Save();
+    }
+
+    private void RememberOverviewHeight()
+    {
+        if (!_overviewCollapsed && OverviewRow.Height.IsAbsolute && OverviewRow.Height.Value >= 260)
+            _settings.OverviewHeight = OverviewRow.Height.Value;
+    }
+
+    private void Splitter_DragCompleted(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
+    {
+        if (OverviewRow.Height.IsAbsolute)
+        {
+            _overviewHeight = OverviewRow.Height.Value;
+            _settings.OverviewHeight = _overviewHeight;
+            _settings.Save();
+        }
     }
 
     /* ================= 采样与 UI ================= */
@@ -139,6 +246,52 @@ public partial class MainWindow : Window
         }
 
         Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => ApplySampleToUi(result)));
+    }
+
+    /// <summary>系统总览采样：与进程采样共用 1 秒节奏，独立线程。</summary>
+    private void StartSystemSampling()
+    {
+        if (_systemTicked) return;
+        _systemTicked = true;
+
+        try { Overview.Initialize(_systemSampler.Machine); }
+        catch (Exception ex) { SetTransientStatus("系统总览初始化失败：" + ex.Message); }
+
+        PushSystemSample();
+        _systemTimer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background,
+            (_, _) => PushSystemSample(), Dispatcher);
+    }
+
+    private DispatcherTimer? _systemTimer;
+    private int _systemBusy;
+
+    private void PushSystemSample()
+    {
+        if (_paused || _closing) return;
+        if (Interlocked.CompareExchange(ref _systemBusy, 1, 0) != 0) return;
+
+        Task.Run(() =>
+        {
+            try
+            {
+                var snapshot = _systemSampler.Sample();
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+                {
+                    try
+                    {
+                        if (!_closing) Overview.ApplySample(snapshot);
+                    }
+                    finally
+                    {
+                        Interlocked.Exchange(ref _systemBusy, 0);
+                    }
+                }));
+            }
+            catch
+            {
+                Interlocked.Exchange(ref _systemBusy, 0);
+            }
+        });
     }
 
     private void ApplySampleToUi(SampleResult result)
@@ -196,6 +349,8 @@ public partial class MainWindow : Window
             if (_selected is not null && _vm.VisibleRows.Contains(_selected) && !ReferenceEquals(ProcessList.SelectedItem, _selected))
                 ProcessList.SelectedItem = _selected;
         }
+
+        UpdateProcHead();
     }
 
     private void AppendLiveSample(ProcessSample sample, DateTime sampleTime)
@@ -573,11 +728,14 @@ public partial class MainWindow : Window
         if (_paused)
         {
             _sampler.Stop();
+            _systemTimer?.Stop();
             try { _history.Flush(); } catch { }
         }
         else
         {
             _sampler.Start(resetBaseline: true);
+            _systemTimer?.Start();
+            PushSystemSample();
             if (_followLive)
             {
                 var to = DateTime.Now;
@@ -590,6 +748,7 @@ public partial class MainWindow : Window
             }
         }
 
+        Overview.SetPaused(_paused);
         PauseLabelText.Text = _paused ? "继续采样" : "暂停采样";
         PauseIconText.Text = _paused ? "\uE768" : "\uE769";
         PausedHint.Visibility = _paused ? Visibility.Visible : Visibility.Collapsed;
@@ -613,7 +772,9 @@ public partial class MainWindow : Window
         SortNameRadio.Content = "名称" + (key == "name" ? " ↑" : string.Empty);
     }
 
-    private void ThemeButton_Click(object sender, RoutedEventArgs e)
+    private void ThemeButton_Click(object sender, RoutedEventArgs e) => ToggleTheme();
+
+    private void ToggleTheme()
     {
         var next = ThemeService.Current == AppTheme.Dark ? AppTheme.Light : AppTheme.Dark;
         ThemeService.Apply(next, this);
@@ -723,6 +884,28 @@ public partial class MainWindow : Window
         SideLiveText.Text = _paused ? "采样已暂停" : "每 1 秒刷新";
     }
 
+    /// <summary>下区标题条：折叠时展示选中进程速览。</summary>
+    private void UpdateProcHead()
+    {
+        ProcCountHeadText.Text = "共 " + _vm.Processes.Count + " 个进程";
+        if (!_processCollapsed)
+        {
+            ProcMiniText.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        ProcMiniText.Visibility = Visibility.Visible;
+        if (_selected is null)
+        {
+            ProcMiniText.Text = "未选择进程";
+            return;
+        }
+        var latest = _selected.Latest;
+        ProcMiniText.Text = _selected.Name + " · PID " + _selected.Pid
+                            + " · CPU " + latest.CpuPercent.ToString("0.0") + "%"
+                            + " · " + _selected.MemText;
+    }
+
     private void SetTransientStatus(string text)
     {
         _statusOverride = text;
@@ -748,9 +931,14 @@ public partial class MainWindow : Window
         _closing = true;
         _viewDebounce.Stop();
         _statusTimer.Stop();
+        _systemTimer?.Stop();
         _sampler.Stop();
         _sampler.Dispose();
+        _systemSampler.Dispose();
         try { _history.Flush(); } catch { }
+
+        RememberOverviewHeight();
+        _settings.Save();
 
         if (_trayIcon is not null)
         {
@@ -776,7 +964,7 @@ public partial class MainWindow : Window
 
         _trayIcon = new System.Windows.Forms.NotifyIcon
         {
-            Text = "进程资源监视器",
+            Text = "资源监视器",
             Visible = true,
             ContextMenuStrip = menu
         };
@@ -810,7 +998,7 @@ public partial class MainWindow : Window
             _trayTipShown = true;
             try
             {
-                _trayIcon.ShowBalloonTip(2200, "进程资源监视器",
+                _trayIcon.ShowBalloonTip(2200, "资源监视器",
                     "程序已收进通知区域，单击托盘图标可恢复界面。",
                     System.Windows.Forms.ToolTipIcon.Info);
             }

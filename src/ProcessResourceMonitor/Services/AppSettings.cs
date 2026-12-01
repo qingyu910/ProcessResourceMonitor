@@ -10,6 +10,13 @@ public sealed class AppSettings
     public int RetentionDays { get; set; } = 7;
     public string? DataDirectory { get; set; }
 
+    /// <summary>上区高度（像素）。为 null 时使用默认值。</summary>
+    public double? OverviewHeight { get; set; }
+
+    public bool OverviewCollapsed { get; set; }
+
+    public bool ProcessCollapsed { get; set; }
+
     public static string SettingsPath => Path.Combine(AppContext.BaseDirectory, "settings.json");
 
     public static AppSettings Load()

@@ -29,7 +29,7 @@ public partial class App : Application
         catch (Exception ex)
         {
             LogException(ex);
-            MessageBox.Show("启动失败：" + ex.Message, "进程资源监视器", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show("启动失败：" + ex.Message, "资源监视器", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
         }
     }
@@ -40,7 +40,7 @@ public partial class App : Application
         _singleInstance = new Mutex(true, "ProcessResourceMonitor.SingleInstance", out _ownsMutex);
         if (!_ownsMutex)
         {
-            MessageBox.Show("进程资源监视器已在运行。", "进程资源监视器", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show("资源监视器已在运行。", "资源监视器", MessageBoxButton.OK, MessageBoxImage.Information);
             Shutdown();
             return;
         }
@@ -57,7 +57,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"无法初始化数据目录：\n{dataRoot}\n\n{ex.Message}", "进程资源监视器", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"无法初始化数据目录：\n{dataRoot}\n\n{ex.Message}", "资源监视器", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
             return;
         }

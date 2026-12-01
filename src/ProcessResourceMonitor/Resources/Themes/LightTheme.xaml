@@ -20,6 +20,15 @@
     <SolidColorBrush x:Key="WarnBrush" Color="#9A6700" />
     <SolidColorBrush x:Key="CpuLineBrush" Color="#0F6CBD" />
     <SolidColorBrush x:Key="MemLineBrush" Color="#0F766E" />
+    <SolidColorBrush x:Key="GpuLineBrush" Color="#6F5BD4" />
+    <SolidColorBrush x:Key="GpuLine2Brush" Color="#0E7490" />
+    <SolidColorBrush x:Key="GpuLine3Brush" Color="#A21CAF" />
+    <SolidColorBrush x:Key="NetDownBrush" Color="#0F6CBD" />
+    <SolidColorBrush x:Key="NetUpBrush" Color="#1A7F37" />
+    <SolidColorBrush x:Key="DiskLineBrush" Color="#B06D00" />
+    <SolidColorBrush x:Key="StandbyBrush" Color="#A9B6C6" />
+    <SolidColorBrush x:Key="MemFreeBrush" Color="#E8ECF0" />
+    <SolidColorBrush x:Key="CellBackgroundBrush" Color="#FAFBFC" />
     <SolidColorBrush x:Key="GridLineBrush" Color="#EDF0F3" />
     <SolidColorBrush x:Key="StatusBackgroundBrush" Color="#FBFBFC" />
     <SolidColorBrush x:Key="TooltipBackgroundBrush" Color="#FFFFFF" />
