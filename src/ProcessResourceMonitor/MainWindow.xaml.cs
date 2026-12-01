@@ -442,7 +442,10 @@ public partial class MainWindow : Window
         if (ReferenceEquals(row, _selected))
             return;
 
+        if (_selected is not null)
+            _selected.PropertyChanged -= SelectedRow_PropertyChanged;
         _selected = row;
+        _selected.PropertyChanged += SelectedRow_PropertyChanged;
         _initialSelectionDone = true;
         KillButton.IsEnabled = true;
         ClearChartHover();
@@ -454,6 +457,7 @@ public partial class MainWindow : Window
         _viewTo = DateTime.Now;
 
         UpdateHero(row);
+        row.RequestIcon();
         UpdateCardsAndStats();
         UpdateInfo();
         CpuChart.SetData(Array.Empty<ChartPoint>(), _viewFrom, _viewTo);
@@ -463,15 +467,48 @@ public partial class MainWindow : Window
         _ = LoadDetailsAsync(row);
     }
 
+    private void SelectedRow_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ProcessRowViewModel.Icon)
+            && ReferenceEquals(sender, _selected))
+        {
+            SetHeroAvatar(_selected.Icon);
+        }
+    }
+
     private void UpdateHero(ProcessRowViewModel row)
     {
         HeroStatePanel.Visibility = Visibility.Visible;
         HeroAvatarText.Text = row.IconText;
+        SetHeroAvatar(row.Icon);
         HeroNameText.Text = row.Name;
         HeroMetaText.Text = "PID " + row.Pid
                             + (row.StartedAt is { } start ? " · 启动于 " + start.ToString("HH:mm") : string.Empty)
                             + (_userName != "—" ? " · " + _userName : string.Empty);
         StatusPidText.Text = "PID " + row.Pid;
+    }
+
+    private void SetHeroAvatar(ImageSource? icon)
+    {
+        if (icon is null)
+        {
+            HeroAvatarImage.Source = null;
+            HeroAvatarImage.Visibility = Visibility.Collapsed;
+            HeroAvatarText.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            HeroAvatarImage.Source = icon;
+            HeroAvatarImage.Visibility = Visibility.Visible;
+            HeroAvatarText.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void ClearHeroAvatar()
+    {
+        HeroAvatarImage.Source = null;
+        HeroAvatarImage.Visibility = Visibility.Collapsed;
+        HeroAvatarText.Visibility = Visibility.Visible;
     }
 
     private async Task LoadDetailsAsync(ProcessRowViewModel row)
@@ -482,13 +519,20 @@ public partial class MainWindow : Window
         InfoPathText.Text = "—";
         InfoPathText.ToolTip = null;
 
+        // 采样阶段已拿到进程路径时先展示，避免详情慢于列表
+        if (!string.IsNullOrEmpty(row.ExecutablePath))
+        {
+            InfoPathText.Text = row.ExecutablePath;
+            InfoPathText.ToolTip = row.ExecutablePath;
+        }
+
         var details = await ProcessDetailsProvider.GetAsync(row.Pid);
         if (_closing || version != _detailsVersion || !ReferenceEquals(_selected, row)) return;
 
         InfoPriorityText.Text = details.Priority;
         InfoUserText.Text = details.UserName ?? "—";
-        InfoPathText.Text = details.ExecutablePath ?? "—";
-        InfoPathText.ToolTip = details.ExecutablePath;
+        InfoPathText.Text = details.ExecutablePath ?? row.ExecutablePath ?? "—";
+        InfoPathText.ToolTip = details.ExecutablePath ?? row.ExecutablePath;
         if (!string.IsNullOrWhiteSpace(details.UserName))
         {
             _userName = details.UserName;
@@ -618,6 +662,8 @@ public partial class MainWindow : Window
     private void ClearSelected()
     {
         _loadVersion++;
+        if (_selected is not null)
+            _selected.PropertyChanged -= SelectedRow_PropertyChanged;
         _selected = null;
         _visibleSamples.Clear();
         ProcessList.SelectedItem = null;
@@ -637,6 +683,7 @@ public partial class MainWindow : Window
         HeroStatePanel.Visibility = Visibility.Collapsed;
         HeroNameText.Text = "未选择进程";
         HeroAvatarText.Text = "?";
+        ClearHeroAvatar();
         HeroMetaText.Text = "从左侧列表选择一个进程";
         CpuValueText.Text = "—";
         MemValueText.Text = "—";

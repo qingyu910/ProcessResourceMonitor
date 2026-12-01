@@ -27,6 +27,9 @@ public static class ProcessDetailsProvider
     public static Task<ProcessDetails> GetAsync(int pid)
         => Task.Run(() => Get(pid));
 
+    /// <summary>获取进程可执行文件路径；权限不足时返回 null。</summary>
+    public static string? GetExecutablePath(int pid) => GetPath(pid);
+
     private static ProcessDetails Get(int pid)
     {
         string? path = GetPath(pid);

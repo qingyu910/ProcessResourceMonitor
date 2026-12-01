@@ -145,7 +145,8 @@ public sealed class ProcessSampler : IDisposable
                     priv,
                     threads,
                     handles,
-                    tracker.StartedAt);
+                    tracker.StartedAt,
+                    tracker.ExecutablePath);
 
                 tracker.Latest = sample;
                 snapshots.Add(sample);
@@ -182,9 +183,19 @@ public sealed class ProcessSampler : IDisposable
         {
         }
 
+        string? exePath = null;
+        try
+        {
+            exePath = process.MainModule?.FileName;
+        }
+        catch
+        {
+            // 权限不足的进程（系统进程）拿不到路径，图标回退为首字母
+        }
+
         var instanceId = MakeInstanceId(pid, startTicks, displayName);
-        var instance = new ProcessInstance(instanceId, pid, startTicks, displayName, null, null);
-        return new Tracker(instance, displayName, startedAt);
+        var instance = new ProcessInstance(instanceId, pid, startTicks, displayName, exePath, null);
+        return new Tracker(instance, displayName, startedAt, exePath);
     }
 
     private static long MakeInstanceId(int pid, long startTicks, string name)
@@ -215,17 +226,19 @@ public sealed class ProcessSampler : IDisposable
         public string Name { get; }
         public ProcessInstance Instance { get; }
         public DateTime? StartedAt { get; }
+        public string? ExecutablePath { get; }
         public TimeSpan LastTotalCpu { get; set; }
         public long LastCpuTicks { get; set; }
         public ProcessSnapshot? Latest { get; set; }
 
-        public Tracker(ProcessInstance instance, string name, DateTime? startedAt)
+        public Tracker(ProcessInstance instance, string name, DateTime? startedAt, string? executablePath)
         {
             Instance = instance;
             InstanceId = instance.InstanceId;
             Pid = instance.Pid;
             Name = name;
             StartedAt = startedAt;
+            ExecutablePath = executablePath;
         }
     }
 }

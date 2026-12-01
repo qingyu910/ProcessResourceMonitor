@@ -13,7 +13,8 @@ public sealed record ProcessSnapshot(
     long PrivateBytes,
     int Threads,
     int Handles,
-    DateTime? StartedAt);
+    DateTime? StartedAt,
+    string? ExecutablePath);
 
 public sealed record SampleResult(
     IReadOnlyList<ProcessSnapshot> Snapshots,

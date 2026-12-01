@@ -70,6 +70,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 row = new ProcessRowViewModel(instance, snapshot.StartedAt);
                 _rows[snapshot.InstanceId] = row;
                 Processes.Add(row);
+                row.RequestIcon();
             }
             row.Update(snapshot);
         }
