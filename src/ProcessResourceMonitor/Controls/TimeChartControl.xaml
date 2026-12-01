@@ -1,0 +1,18 @@
+<UserControl x:Class="ProcessResourceMonitor.Controls.TimeChartControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:sp="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
+             mc:Ignorable="d"
+             d:DesignWidth="800" d:DesignHeight="220">
+    <Grid x:Name="Root" Background="{DynamicResource CardBackgroundBrush}" ClipToBounds="True">
+        <sp:WpfPlot x:Name="PlotView" />
+        <Canvas x:Name="InputLayer" Background="Transparent" Cursor="Cross"
+                MouseMove="InputLayer_MouseMove"
+                MouseLeave="InputLayer_MouseLeave"
+                MouseLeftButtonDown="InputLayer_MouseLeftButtonDown"
+                MouseLeftButtonUp="InputLayer_MouseLeftButtonUp"
+                MouseWheel="InputLayer_MouseWheel" />
+    </Grid>
+</UserControl>

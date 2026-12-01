@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>进程资源监视器 · 图标主题草案</title>
+<style>
+  :root {
+    --bg: #e9edf2;
+    --card: #ffffff;
+    --text: #1d2733;
+    --text-2: #5b6878;
+    --text-3: #8a96a5;
+    --border: #e0e5eb;
+    --border-strong: #cbd3dc;
+    --accent: #0f6cbd;
+    --light-stage: #eef2f6;
+    --dark-stage: #121b24;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background:
+      radial-gradient(900px 500px at 50% -10%, rgba(15, 108, 189, .07), transparent 65%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 1420px; margin: 0 auto; padding: 34px 32px 40px; }
+
+  .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
+  .eyebrow { font-size: 10px; letter-spacing: .18em; color: var(--accent); font-weight: 600; margin-bottom: 7px; }
+  h1 { margin: 0; font-size: 25px; line-height: 1.2; letter-spacing: -.02em; font-weight: 650; }
+  .hero p { margin: 8px 0 0; color: var(--text-2); font-size: 12px; line-height: 1.7; }
+  .hero-meta {
+    flex: 0 0 auto;
+    text-align: right;
+    color: var(--text-3);
+    font-size: 10px;
+    line-height: 1.8;
+    white-space: nowrap;
+  }
+  .hero-meta b { color: var(--text-2); font-weight: 600; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 17px 18px 15px;
+    box-shadow: 0 1px 2px rgba(20, 32, 48, .03);
+  }
+
+  .card-head { display: flex; align-items: flex-start; gap: 10px; min-height: 54px; }
+  .num {
+    flex: 0 0 auto;
+    width: 25px; height: 25px;
+    display: grid; place-items: center;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    color: var(--text-3);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  .titles { min-width: 0; flex: 1; }
+  .titles h2 { margin: 0; font-size: 13.5px; line-height: 1.25; font-weight: 600; }
+  .titles p { margin: 3px 0 0; font-size: 10px; color: var(--text-3); letter-spacing: .02em; }
+
+  .swatches { display: flex; gap: 5px; flex: 0 0 auto; margin-top: 3px; }
+  .swatches i {
+    width: 11px; height: 11px;
+    border-radius: 50%;
+    display: block;
+    box-shadow: inset 0 0 0 1px rgba(15, 30, 45, .12);
+  }
+  .swatches i.tile { border: 1px solid #d0dae3; }
+
+  .stages { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
+  .stage {
+    position: relative;
+    height: 122px;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+  .stage.light { background: var(--light-stage); border: 1px solid #e5eaf0; }
+  .stage.dark { background: var(--dark-stage); border: 1px solid #22303d; }
+  .stage span { position: absolute; left: 8px; bottom: 7px; font-size: 8px; letter-spacing: .06em; }
+  .stage.light span { color: #9aa7b5; }
+  .stage.dark span { color: #768595; }
+  .stage svg.icon { width: 80px; height: 80px; display: block; filter: drop-shadow(0 5px 7px rgba(10, 23, 35, .16)); }
+
+  .sizes {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 10px;
+    padding: 7px 9px;
+    border-radius: 6px;
+    background: #f6f8fa;
+    border: 1px solid #edf0f3;
+    min-height: 43px;
+  }
+  .sizes .size-set { display: flex; align-items: center; gap: 8px; }
+  .sizes .size-set svg { display: block; flex: 0 0 auto; }
+  .sizes .caption { margin-left: auto; font-size: 9px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+  .note { margin: 10px 1px 0; color: var(--text-2); font-size: 10.5px; line-height: 1.6; min-height: 34px; }
+  .note em { font-style: normal; color: var(--accent); }
+
+  .foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    margin-top: 20px;
+    padding: 15px 18px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, .55);
+    color: var(--text-3);
+    font-size: 10.5px;
+    line-height: 1.7;
+  }
+  .foot b { color: var(--text-2); font-weight: 600; }
+
+  @media (max-width: 1080px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .page { padding: 26px 22px 32px; }
+  }
+  @media (max-width: 700px) {
+    .grid { grid-template-columns: 1fr; }
+    .hero { align-items: flex-start; flex-direction: column; gap: 10px; }
+    .hero-meta { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="hero">
+    <div>
+      <div class="eyebrow">ICON THEME DRAFTS · BASE 04</div>
+      <h1>图标主题草案 · 以显示器为基础</h1>
+      <p>保持原第 04 方案的显示器轮廓、波形和底座完全一致，仅调整底板、描边和波形主题色。01 为原始方案。</p>
+    </div>
+    <div class="hero-meta">
+      统一几何 · 仅换主题<br>
+      <b>10 套配色方案</b><br>
+      每套检查 16 / 20 / 24 / 32 px
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- 01 -->
+    <article class="card">
+      <div class="card-head">
+        <span class="num">01</span>
+        <div class="titles"><h2>深海 · 原始</h2><p>Dark ocean · 蓝灰 + 天蓝波形</p></div>
+        <div class="swatches" title="底板 / 描边 / 波形">
+          <i class="tile" style="background:#0C1F2C"></i><i style="background:#6E9EB8"></i><i style="background:#5BA9E6"></i>
+        </div>
+      </div>
+      <div class="stages">
+        <div class="stage light"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme1"/></svg><span>浅色桌面</span></div>
+        <div class="stage dark"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme1"/></svg><span>深色桌面</span></div>
+      </div>
+      <div class="sizes">
+        <span class="size-set">
+          <svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme1"/></svg>
+          <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme1"/></svg>
+          <svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme1"/></svg>
+          <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme1"/></svg>
+        </span>
+        <span class="caption">32 · 24 · 20 · 16</span>
+      </div>
+      <p class="note">原始第四方案，和当前深色界面最一致。推荐作为默认候选。</p>
+    </article>
+
+    <!-- 02 -->
+    <article class="card">
+      <div class="card-head">
+        <span class="num">02</span>
+        <div class="titles"><h2>石墨</h2><p>Graphite · 中性灰 + 暖白波形</p></div>
+        <div class="swatches" title="底板 / 描边 / 波形">
+          <i class="tile" style="background:#1E2227"></i><i style="background:#B9C1C8"></i><i style="background:#F5F6F7"></i>
+        </div>
+      </div>
+      <div class="stages">
+        <div class="stage light"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme2"/></svg><span>浅色桌面</span></div>
+        <div class="stage dark"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme2"/></svg><span>深色桌面</span></div>
+      </div>
+      <div class="sizes">
+        <span class="size-set">
+          <svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme2"/></svg>
+          <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme2"/></svg>
+          <svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme2"/></svg>
+          <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme2"/></svg>
+        </span>
+        <span class="caption">32 · 24 · 20 · 16</span>
+      </div>
+      <p class="note">去色版本，最像系统工具；在任务栏上低调，不抢其它图标。</p>
+    </article>
+
+    <!-- 03 -->
+    <article class="card">
+      <div class="card-head">
+        <span class="num">03</span>
+        <div class="titles"><h2>终端绿</h2><p>Terminal · 墨绿底 + 荧光绿波形</p></div>
+        <div class="swatches" title="底板 / 描边 / 波形">
+          <i class="tile" style="background:#0B221A"></i><i style="background:#5F8C77"></i><i style="background:#4ADE80"></i>
+        </div>
+      </div>
+      <div class="stages">
+        <div class="stage light"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme3"/></svg><span>浅色桌面</span></div>
+        <div class="stage dark"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme3"/></svg><span>深色桌面</span></div>
+      </div>
+      <div class="sizes">
+        <span class="size-set">
+          <svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme3"/></svg>
+          <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme3"/></svg>
+          <svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme3"/></svg>
+          <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme3"/></svg>
+        </span>
+        <span class="caption">32 · 24 · 20 · 16</span>
+      </div>
+      <p class="note">带一点运维/终端气质；绿色只出现在波形，保持克制。</p>
+    </article>
+
+    <!-- 04 -->
+    <article class="card">
+      <div class="card-head">
+        <span class="num">04</span>
+        <div class="titles"><h2>青碧</h2><p>Teal · 深海青 + 薄荷波形</p></div>
+        <div class="swatches" title="底板 / 描边 / 波形">
+          <i class="tile" style="background:#0A2026"></i><i style="background:#4E8C95"></i><i style="background:#2DD4BF"></i>
+        </div>
+      </div>
+      <div class="stages">
+        <div class="stage light"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme4"/></svg><span>浅色桌面</span></div>
+        <div class="stage dark"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme4"/></svg><span>深色桌面</span></div>
+      </div>
+      <div class="sizes">
+        <span class="size-set">
+          <svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme4"/></svg>
+          <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme4"/></svg>
+          <svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme4"/></svg>
+          <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme4"/></svg>
+        </span>
+        <span class="caption">32 · 24 · 20 · 16</span>
+      </div>
+      <p class="note">和内存曲线的青绿色呼应，整体更冷静。</p>
+    </article>
+
+    <!-- 05 -->
+    <article class="card">
+      <div class="card-head">
+        <span class="num">05</span>
+        <div class="titles"><h2>靛蓝</h2><p>Indigo · 深靛底 + 冷蓝波形</p></div>
+        <div class="swatches" title="底板 / 描边 / 波形">
+          <i class="tile" style="background:#101A35"></i><i style="background:#6677B8"></i><i style="background:#8EA2FF"></i>
+        </div>
+      </div>
+      <div class="stages">
+        <div class="stage light"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme5"/></svg><span>浅色桌面</span></div>
+        <div class="stage dark"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme5"/></svg><span>深色桌面</span></div>
+      </div>
+      <div class="sizes">
+        <span class="size-set">
+          <svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme5"/></svg>
+          <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme5"/></svg>
+          <svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme5"/></svg>
+          <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme5"/></svg>
+        </span>
+        <span class="caption">32 · 24 · 20 · 16</span>
+      </div>
+      <p class="note">比原版更偏冷、更亮一点，适合系统和开发工具较多的桌面。</p>
+    </article>
+
+    <!-- 06 -->
+    <article class="card">
+      <div class="card-head">
+        <span class="num">06</span>
+        <div class="titles"><h2>紫罗兰</h2><p>Violet · 暗紫底 + 淡紫波形</p></div>
+        <div class="swatches" title="底板 / 描边 / 波形">
+          <i class="tile" style="background:#1D1330"></i><i style="background:#8B6FB3"></i><i style="background:#C084FC"></i>
+        </div>
+      </div>
+      <div class="stages">
+        <div class="stage light"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme6"/></svg><span>浅色桌面</span></div>
+        <div class="stage dark"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme6"/></svg><span>深色桌面</span></div>
+      </div>
+      <div class="sizes">
+        <span class="size-set">
+          <svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme6"/></svg>
+          <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme6"/></svg>
+          <svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme6"/></svg>
+          <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme6"/></svg>
+        </span>
+        <span class="caption">32 · 24 · 20 · 16</span>
+      </div>
+      <p class="note">识别度更高，也更个性化；如果想保持朴素，这个方向会偏“主题化”。</p>
+    </article>
+
+    <!-- 07 -->
+    <article class="card">
+      <div class="card-head">
+        <span class="num">07</span>
+        <div class="titles"><h2>琥珀</h2><p>Amber · 暖棕底 + 琥珀波形</p></div>
+        <div class="swatches" title="底板 / 描边 / 波形">
+          <i class="tile" style="background:#291B0D"></i><i style="background:#A88455"></i><i style="background:#FBBF24"></i>
+        </div>
+      </div>
+      <div class="stages">
+        <div class="stage light"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme7"/></svg><span>浅色桌面</span></div>
+        <div class="stage dark"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme7"/></svg><span>深色桌面</span></div>
+      </div>
+      <div class="sizes">
+        <span class="size-set">
+          <svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme7"/></svg>
+          <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme7"/></svg>
+          <svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme7"/></svg>
+          <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme7"/></svg>
+        </span>
+        <span class="caption">32 · 24 · 20 · 16</span>
+      </div>
+      <p class="note">和常见的蓝色系统图标区分最明显；暖色在深色桌面上也很稳。</p>
+    </article>
+
+    <!-- 08 -->
+    <article class="card">
+      <div class="card-head">
+        <span class="num">08</span>
+        <div class="titles"><h2>纸面</h2><p>Paper · 浅底深描边 + 蓝色波形</p></div>
+        <div class="swatches" title="底板 / 描边 / 波形">
+          <i class="tile" style="background:#F4F7FA"></i><i style="background:#2B3E4D"></i><i style="background:#0F6CBD"></i>
+        </div>
+      </div>
+      <div class="stages">
+        <div class="stage light"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme8"/></svg><span>浅色桌面</span></div>
+        <div class="stage dark"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme8"/></svg><span>深色桌面</span></div>
+      </div>
+      <div class="sizes">
+        <span class="size-set">
+          <svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme8"/></svg>
+          <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme8"/></svg>
+          <svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme8"/></svg>
+          <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme8"/></svg>
+        </span>
+        <span class="caption">32 · 24 · 20 · 16</span>
+      </div>
+      <p class="note">浅色方案，适合浅色任务栏；深色桌面上靠底板边界保持可见。</p>
+    </article>
+
+    <!-- 09 -->
+    <article class="card">
+      <div class="card-head">
+        <span class="num">09</span>
+        <div class="titles"><h2>纯黑高对比</h2><p>Mono · 黑底白线</p></div>
+        <div class="swatches" title="底板 / 描边 / 波形">
+          <i class="tile" style="background:#0A0A0A"></i><i style="background:#F2F2F2"></i><i style="background:#FFFFFF"></i>
+        </div>
+      </div>
+      <div class="stages">
+        <div class="stage light"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme9"/></svg><span>浅色桌面</span></div>
+        <div class="stage dark"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme9"/></svg><span>深色桌面</span></div>
+      </div>
+      <div class="sizes">
+        <span class="size-set">
+          <svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme9"/></svg>
+          <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme9"/></svg>
+          <svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme9"/></svg>
+          <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme9"/></svg>
+        </span>
+        <span class="caption">32 · 24 · 20 · 16</span>
+      </div>
+      <p class="note">最克制的一版；小尺寸对比度最高，但个性最弱。</p>
+    </article>
+
+    <!-- 10 -->
+    <article class="card">
+      <div class="card-head">
+        <span class="num">10</span>
+        <div class="titles"><h2>亮蓝反白</h2><p>Signal · 蓝底白线</p></div>
+        <div class="swatches" title="底板 / 描边 / 波形">
+          <i class="tile" style="background:#0F6CBD"></i><i style="background:#D8ECFF"></i><i style="background:#FFFFFF"></i>
+        </div>
+      </div>
+      <div class="stages">
+        <div class="stage light"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme10"/></svg><span>浅色桌面</span></div>
+        <div class="stage dark"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme10"/></svg><span>深色桌面</span></div>
+      </div>
+      <div class="sizes">
+        <span class="size-set">
+          <svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme10"/></svg>
+          <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme10"/></svg>
+          <svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme10"/></svg>
+          <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><use href="#theme10"/></svg>
+        </span>
+        <span class="caption">32 · 24 · 20 · 16</span>
+      </div>
+      <p class="note">最醒目，但蓝色底板较多时可能与桌面图标融在一起；适合想要强识别度的情况。</p>
+    </article>
+  </main>
+
+  <div class="foot">
+    <span>全部主题保持第 04 方案的几何轮廓不变，只替换颜色令牌；<b>01 / 02 / 09</b> 最接近朴素工具风格。</span>
+    <span>确认编号后，生成 16–256px 多尺寸 ICO，并接入程序标题栏与 exe。</span>
+  </div>
+</div>
+
+<!-- 同一几何，10 套主题 -->
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+  <defs>
+    <symbol id="theme1" viewBox="0 0 256 256">
+      <rect width="256" height="256" rx="54" fill="#0C1F2C"/>
+      <rect x="40" y="54" width="176" height="122" rx="18" fill="none" stroke="#6E9EB8" stroke-width="11"/>
+      <path d="M64 116h27l14-25 23 52 16-27h48" fill="none" stroke="#5BA9E6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M128 176v25M102 205h52" fill="none" stroke="#6E9EB8" stroke-width="11" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="theme2" viewBox="0 0 256 256">
+      <rect width="256" height="256" rx="54" fill="#1E2227"/>
+      <rect x="40" y="54" width="176" height="122" rx="18" fill="none" stroke="#B9C1C8" stroke-width="11"/>
+      <path d="M64 116h27l14-25 23 52 16-27h48" fill="none" stroke="#F5F6F7" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M128 176v25M102 205h52" fill="none" stroke="#B9C1C8" stroke-width="11" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="theme3" viewBox="0 0 256 256">
+      <rect width="256" height="256" rx="54" fill="#0B221A"/>
+      <rect x="40" y="54" width="176" height="122" rx="18" fill="none" stroke="#5F8C77" stroke-width="11"/>
+      <path d="M64 116h27l14-25 23 52 16-27h48" fill="none" stroke="#4ADE80" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M128 176v25M102 205h52" fill="none" stroke="#5F8C77" stroke-width="11" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="theme4" viewBox="0 0 256 256">
+      <rect width="256" height="256" rx="54" fill="#0A2026"/>
+      <rect x="40" y="54" width="176" height="122" rx="18" fill="none" stroke="#4E8C95" stroke-width="11"/>
+      <path d="M64 116h27l14-25 23 52 16-27h48" fill="none" stroke="#2DD4BF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M128 176v25M102 205h52" fill="none" stroke="#4E8C95" stroke-width="11" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="theme5" viewBox="0 0 256 256">
+      <rect width="256" height="256" rx="54" fill="#101A35"/>
+      <rect x="40" y="54" width="176" height="122" rx="18" fill="none" stroke="#6677B8" stroke-width="11"/>
+      <path d="M64 116h27l14-25 23 52 16-27h48" fill="none" stroke="#8EA2FF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M128 176v25M102 205h52" fill="none" stroke="#6677B8" stroke-width="11" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="theme6" viewBox="0 0 256 256">
+      <rect width="256" height="256" rx="54" fill="#1D1330"/>
+      <rect x="40" y="54" width="176" height="122" rx="18" fill="none" stroke="#8B6FB3" stroke-width="11"/>
+      <path d="M64 116h27l14-25 23 52 16-27h48" fill="none" stroke="#C084FC" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M128 176v25M102 205h52" fill="none" stroke="#8B6FB3" stroke-width="11" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="theme7" viewBox="0 0 256 256">
+      <rect width="256" height="256" rx="54" fill="#291B0D"/>
+      <rect x="40" y="54" width="176" height="122" rx="18" fill="none" stroke="#A88455" stroke-width="11"/>
+      <path d="M64 116h27l14-25 23 52 16-27h48" fill="none" stroke="#FBBF24" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M128 176v25M102 205h52" fill="none" stroke="#A88455" stroke-width="11" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="theme8" viewBox="0 0 256 256">
+      <rect x="2" y="2" width="252" height="252" rx="52" fill="#F4F7FA" stroke="#D6E0E8" stroke-width="4"/>
+      <rect x="40" y="54" width="176" height="122" rx="18" fill="none" stroke="#2B3E4D" stroke-width="11"/>
+      <path d="M64 116h27l14-25 23 52 16-27h48" fill="none" stroke="#0F6CBD" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M128 176v25M102 205h52" fill="none" stroke="#2B3E4D" stroke-width="11" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="theme9" viewBox="0 0 256 256">
+      <rect width="256" height="256" rx="54" fill="#0A0A0A"/>
+      <rect x="40" y="54" width="176" height="122" rx="18" fill="none" stroke="#F2F2F2" stroke-width="11"/>
+      <path d="M64 116h27l14-25 23 52 16-27h48" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M128 176v25M102 205h52" fill="none" stroke="#F2F2F2" stroke-width="11" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="theme10" viewBox="0 0 256 256">
+      <rect width="256" height="256" rx="54" fill="#0F6CBD"/>
+      <rect x="40" y="54" width="176" height="122" rx="18" fill="none" stroke="#D8ECFF" stroke-width="11"/>
+      <path d="M64 116h27l14-25 23 52 16-27h48" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M128 176v25M102 205h52" fill="none" stroke="#D8ECFF" stroke-width="11" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+</body>
+</html>

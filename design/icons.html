@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>进程资源监视器 · 图标方案</title>
+<style>
+  :root {
+    --bg: #e9edf2;
+    --card: #ffffff;
+    --text: #1d2733;
+    --text-2: #5b6878;
+    --text-3: #8a96a5;
+    --border: #e0e5eb;
+    --border-strong: #cbd3dc;
+    --accent: #0f6cbd;
+    --accent-weak: #eaf3fc;
+    --light-stage: #eef2f6;
+    --dark-stage: #121b24;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background:
+      radial-gradient(900px 500px at 50% -10%, rgba(15, 108, 189, .07), transparent 65%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 1420px; margin: 0 auto; padding: 34px 32px 40px; }
+  .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
+  .eyebrow { font-size: 10px; letter-spacing: .18em; color: var(--accent); font-weight: 600; margin-bottom: 7px; }
+  h1 { margin: 0; font-size: 25px; line-height: 1.2; letter-spacing: -.02em; font-weight: 650; }
+  .hero p { margin: 8px 0 0; color: var(--text-2); font-size: 12px; line-height: 1.7; }
+  .hero-meta {
+    flex: 0 0 auto;
+    text-align: right;
+    color: var(--text-3);
+    font-size: 10px;
+    line-height: 1.8;
+    white-space: nowrap;
+  }
+  .hero-meta b { color: var(--text-2); font-weight: 600; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 17px 18px 15px;
+    box-shadow: 0 1px 2px rgba(20, 32, 48, .03);
+  }
+
+  .card-head { display: flex; align-items: flex-start; gap: 10px; min-height: 49px; }
+  .num {
+    flex: 0 0 auto;
+    width: 25px; height: 25px;
+    display: grid; place-items: center;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    color: var(--text-3);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  .titles { min-width: 0; }
+  .titles h2 { margin: 0; font-size: 13.5px; line-height: 1.25; font-weight: 600; }
+  .titles p { margin: 3px 0 0; font-size: 10px; color: var(--text-3); letter-spacing: .02em; }
+
+  .stages {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .stage {
+    position: relative;
+    height: 122px;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+  .stage.light { background: var(--light-stage); border: 1px solid #e5eaf0; }
+  .stage.dark { background: var(--dark-stage); border: 1px solid #22303d; }
+  .stage span {
+    position: absolute;
+    left: 8px;
+    bottom: 7px;
+    font-size: 8px;
+    letter-spacing: .06em;
+  }
+  .stage.light span { color: #9aa7b5; }
+  .stage.dark span { color: #768595; }
+  .stage svg.icon { width: 80px; height: 80px; display: block; filter: drop-shadow(0 5px 7px rgba(10, 23, 35, .16)); }
+
+  .sizes {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 10px;
+    padding: 7px 9px;
+    border-radius: 6px;
+    background: #f6f8fa;
+    border: 1px solid #edf0f3;
+    min-height: 43px;
+  }
+  .sizes .size-set { display: flex; align-items: center; gap: 8px; }
+  .sizes .size-set svg { display: block; flex: 0 0 auto; }
+  .sizes .caption { margin-left: auto; font-size: 9px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+  .note { margin: 10px 1px 0; color: var(--text-2); font-size: 10.5px; line-height: 1.6; }
+
+  .foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    margin-top: 20px;
+    padding: 15px 18px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, .55);
+    color: var(--text-3);
+    font-size: 10.5px;
+    line-height: 1.7;
+  }
+  .foot b { color: var(--text-2); font-weight: 600; }
+
+  @media (max-width: 1080px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .page { padding: 26px 22px 32px; }
+  }
+  @media (max-width: 700px) {
+    .grid { grid-template-columns: 1fr; }
+    .hero { align-items: flex-start; flex-direction: column; gap: 10px; }
+    .hero-meta { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="hero">
+    <div>
+      <div class="eyebrow">ICON DRAFTS · 01—10</div>
+      <h1>进程资源监视器 · 图标方案</h1>
+      <p>同一套深色应用图标语言下的 10 个方向。每张卡片同时展示浅色/深色桌面环境，以及 32 / 24 / 20 / 16px 小尺寸效果。</p>
+    </div>
+    <div class="hero-meta">
+      最终输出<br>
+      <b>16 / 24 / 32 / 48 / 64 / 128 / 256 px</b><br>
+      建议优先比较小尺寸
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- 01 -->
+    <article class="card">
+      <div class="card-head">
+        <span class="num">01</span>
+        <div class="titles"><h2>脉搏</h2><p>线性符号 · 沿用当前标题栏语言</p></div>
+      </div>
+      <div class="stages">
+        <div class="stage light"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico1"/></svg><span>浅色桌面</span></div>
+        <div class="stage dark"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico1"/></svg><span>深色桌面</span></div>
+      </div>
+      <div class="sizes">
+        <span class="size-set">
+          <svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico1"/></svg>
+          <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico1"/></svg>
+          <svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico1"/></svg>
+          <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico1"/></svg>
+        </span>
+        <span class="caption">32 · 24 · 20 · 16</span>
+      </div>
+      <p class="note">最直接、最像现有界面的方案；小尺寸保持一条波形的识别度。</p>
+    </article>
+
+    <!-- 02 -->
+    <article class="card">
+      <div class="card-head">
+        <span class="num">02</span>
+        <div class="titles"><h2>资源柱</h2><p>柱状图形 · 实心色块</p></div>
+      </div>
+      <div class="stages">
+        <div class="stage light"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico2"/></svg><span>浅色桌面</span></div>
+        <div class="stage dark"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico2"/></svg><span>深色桌面</span></div>
+      </div>
+      <div class="sizes">
+        <span class="size-set">
+          <svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico2"/></svg>
+          <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico2"/></svg>
+          <svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico2"/></svg>
+          <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico2"/></svg>
+        </span>
+        <span class="caption">32 · 24 · 20 · 16</span>
+      </div>
+      <p class="note">资源占用语义明确，色块在小尺寸下更稳。</p>
+    </article>
+
+    <!-- 03 -->
+    <article class="card">
+      <div class="card-head">
+        <span class="num">03</span>
+        <div class="titles"><h2>进程清单</h2><p>浅色底板 · 列表与高亮行</p></div>
+      </div>
+      <div class="stages">
+        <div class="stage light"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico3"/></svg><span>浅色桌面</span></div>
+        <div class="stage dark"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico3"/></svg><span>深色桌面</span></div>
+      </div>
+      <div class="sizes">
+        <span class="size-set">
+          <svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico3"/></svg>
+          <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico3"/></svg>
+          <svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico3"/></svg>
+          <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico3"/></svg>
+        </span>
+        <span class="caption">32 · 24 · 20 · 16</span>
+      </div>
+      <p class="note">浅色图标在深色任务栏上更显眼，但与深色窗口的融合感较弱。</p>
+    </article>
+
+    <!-- 04 -->
+    <article class="card">
+      <div class="card-head">
+        <span class="num">04</span>
+        <div class="titles"><h2>显示器</h2><p>线框显示器 · 波形</p></div>
+      </div>
+      <div class="stages">
+        <div class="stage light"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico4"/></svg><span>浅色桌面</span></div>
+        <div class="stage dark"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico4"/></svg><span>深色桌面</span></div>
+      </div>
+      <div class="sizes">
+        <span class="size-set">
+          <svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico4"/></svg>
+          <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico4"/></svg>
+          <svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico4"/></svg>
+          <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico4"/></svg>
+        </span>
+        <span class="caption">32 · 24 · 20 · 16</span>
+      </div>
+      <p class="note">“监视器”的具象表达；16px 时建议看内嵌波形是否仍清楚。</p>
+    </article>
+
+    <!-- 05 -->
+    <article class="card">
+      <div class="card-head">
+        <span class="num">05</span>
+        <div class="titles"><h2>仪表</h2><p>双色仪表盘 · 指针</p></div>
+      </div>
+      <div class="stages">
+        <div class="stage light"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico5"/></svg><span>浅色桌面</span></div>
+        <div class="stage dark"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico5"/></svg><span>深色桌面</span></div>
+      </div>
+      <div class="sizes">
+        <span class="size-set">
+          <svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico5"/></svg>
+          <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico5"/></svg>
+          <svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico5"/></svg>
+          <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico5"/></svg>
+        </span>
+        <span class="caption">32 · 24 · 20 · 16</span>
+      </div>
+      <p class="note">更像专业监控工具；指针角度与弧形轮廓在 20px 内仍可辨。</p>
+    </article>
+
+    <!-- 06 -->
+    <article class="card">
+      <div class="card-head">
+        <span class="num">06</span>
+        <div class="titles"><h2>叠层</h2><p>进程窗口 · 实心叠层</p></div>
+      </div>
+      <div class="stages">
+        <div class="stage light"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico6"/></svg><span>浅色桌面</span></div>
+        <div class="stage dark"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico6"/></svg><span>深色桌面</span></div>
+      </div>
+      <div class="sizes">
+        <span class="size-set">
+          <svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico6"/></svg>
+          <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico6"/></svg>
+          <svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico6"/></svg>
+          <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico6"/></svg>
+        </span>
+        <span class="caption">32 · 24 · 20 · 16</span>
+      </div>
+      <p class="note">强调“多个进程”的一类图标；块面关系比线条更适合小尺寸。</p>
+    </article>
+
+    <!-- 07 -->
+    <article class="card">
+      <div class="card-head">
+        <span class="num">07</span>
+        <div class="titles"><h2>查找资源</h2><p>反白放大镜 · 柱状图</p></div>
+      </div>
+      <div class="stages">
+        <div class="stage light"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico7"/></svg><span>浅色桌面</span></div>
+        <div class="stage dark"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico7"/></svg><span>深色桌面</span></div>
+      </div>
+      <div class="sizes">
+        <span class="size-set">
+          <svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico7"/></svg>
+          <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico7"/></svg>
+          <svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico7"/></svg>
+          <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico7"/></svg>
+        </span>
+        <span class="caption">32 · 24 · 20 · 16</span>
+      </div>
+      <p class="note">亮蓝底最醒目；内部细节较多，建议不作为最小尺寸的唯一形态。</p>
+    </article>
+
+    <!-- 08 -->
+    <article class="card">
+      <div class="card-head">
+        <span class="num">08</span>
+        <div class="titles"><h2>环段</h2><p>分段环 · 几何抽象</p></div>
+      </div>
+      <div class="stages">
+        <div class="stage light"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico8"/></svg><span>浅色桌面</span></div>
+        <div class="stage dark"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico8"/></svg><span>深色桌面</span></div>
+      </div>
+      <div class="sizes">
+        <span class="size-set">
+          <svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico8"/></svg>
+          <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico8"/></svg>
+          <svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico8"/></svg>
+          <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico8"/></svg>
+        </span>
+        <span class="caption">32 · 24 · 20 · 16</span>
+      </div>
+      <p class="note">最抽象、也最独特的一版；中心点与环段在缩小后仍能保持轮廓。</p>
+    </article>
+
+    <!-- 09 -->
+    <article class="card">
+      <div class="card-head">
+        <span class="num">09</span>
+        <div class="titles"><h2>趋势</h2><p>亮蓝底 · 柱状趋势线</p></div>
+      </div>
+      <div class="stages">
+        <div class="stage light"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico9"/></svg><span>浅色桌面</span></div>
+        <div class="stage dark"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico9"/></svg><span>深色桌面</span></div>
+      </div>
+      <div class="sizes">
+        <span class="size-set">
+          <svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico9"/></svg>
+          <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico9"/></svg>
+          <svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico9"/></svg>
+          <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico9"/></svg>
+        </span>
+        <span class="caption">32 · 24 · 20 · 16</span>
+      </div>
+      <p class="note">桌面与任务栏上最抢眼；如果希望图标更含蓄，可以换成 01 或 02。</p>
+    </article>
+
+    <!-- 10 -->
+    <article class="card">
+      <div class="card-head">
+        <span class="num">10</span>
+        <div class="titles"><h2>网格</h2><p>四格进程 · 极简</p></div>
+      </div>
+      <div class="stages">
+        <div class="stage light"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico10"/></svg><span>浅色桌面</span></div>
+        <div class="stage dark"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico10"/></svg><span>深色桌面</span></div>
+      </div>
+      <div class="sizes">
+        <span class="size-set">
+          <svg width="32" height="32" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico10"/></svg>
+          <svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico10"/></svg>
+          <svg width="20" height="20" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico10"/></svg>
+          <svg width="16" height="16" viewBox="0 0 256 256" aria-hidden="true"><use href="#ico10"/></svg>
+        </span>
+        <span class="caption">32 · 24 · 20 · 16</span>
+      </div>
+      <p class="note">最简单、缩小后最稳定；语义依赖标题“进程资源监视器”辅助。</p>
+    </article>
+  </main>
+
+  <div class="foot">
+    <span>所有方案均为无文字图形，预留 40px 以上安全边距；<b>01 / 02 / 06 / 10</b> 在 16px 下最容易辨认。</span>
+    <span>选定编号后生成多尺寸 ICO，并替换程序标题栏与可执行文件图标。</span>
+  </div>
+</div>
+
+<!-- SVG symbol library -->
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+  <defs>
+    <!-- 01 Pulse -->
+    <symbol id="ico1" viewBox="0 0 256 256">
+      <rect width="256" height="256" rx="54" fill="#0C2233"/>
+      <path d="M36 132h44l22-52 38 104 22-52h58" fill="none" stroke="#5BA9E6" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+
+    <!-- 02 Resource bars -->
+    <symbol id="ico2" viewBox="0 0 256 256">
+      <rect width="256" height="256" rx="54" fill="#0E2434"/>
+      <rect x="46" y="208" width="164" height="6" rx="3" fill="#22465C"/>
+      <rect x="52" y="146" width="36" height="58" rx="10" fill="#31566D"/>
+      <rect x="110" y="112" width="36" height="92" rx="10" fill="#3E7FA6"/>
+      <rect x="168" y="70" width="36" height="134" rx="10" fill="#5BA9E6"/>
+    </symbol>
+
+    <!-- 03 Light process list -->
+    <symbol id="ico3" viewBox="0 0 256 256">
+      <rect x="2" y="2" width="252" height="252" rx="52" fill="#F4F7FA" stroke="#D8E2EA" stroke-width="4"/>
+      <rect x="52" y="56" width="152" height="30" rx="9" fill="#DFE8EF"/>
+      <circle cx="68" cy="71" r="6" fill="#93A9B8"/>
+      <rect x="84" y="66" width="92" height="10" rx="5" fill="#5B7283"/>
+      <rect x="52" y="102" width="152" height="38" rx="10" fill="#E4EFF9"/>
+      <circle cx="68" cy="121" r="7" fill="#0F6CBD"/>
+      <rect x="84" y="115" width="108" height="12" rx="6" fill="#0F6CBD"/>
+      <rect x="52" y="156" width="152" height="30" rx="9" fill="#DFE8EF"/>
+      <circle cx="68" cy="171" r="6" fill="#93A9B8"/>
+      <rect x="84" y="166" width="76" height="10" rx="5" fill="#5B7283"/>
+      <circle cx="205" cy="49" r="7" fill="#21A06A"/>
+    </symbol>
+
+    <!-- 04 Monitor -->
+    <symbol id="ico4" viewBox="0 0 256 256">
+      <rect width="256" height="256" rx="54" fill="#0C1F2C"/>
+      <rect x="40" y="54" width="176" height="122" rx="18" fill="none" stroke="#6E9EB8" stroke-width="11"/>
+      <path d="M64 116h27l14-25 23 52 16-27h48" fill="none" stroke="#5BA9E6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M128 176v25M102 205h52" fill="none" stroke="#6E9EB8" stroke-width="11" stroke-linecap="round"/>
+    </symbol>
+
+    <!-- 05 Gauge -->
+    <symbol id="ico5" viewBox="0 0 256 256">
+      <rect width="256" height="256" rx="54" fill="#0B2130"/>
+      <path d="M50 168A78 78 0 0 1 206 168" fill="none" stroke="#27495F" stroke-width="23" stroke-linecap="round"/>
+      <path d="M50 168A78 78 0 0 1 132 90" fill="none" stroke="#5BA9E6" stroke-width="23" stroke-linecap="round"/>
+      <path d="M128 168L170 107" fill="none" stroke="#E4F3FC" stroke-width="10" stroke-linecap="round"/>
+      <circle cx="128" cy="168" r="12" fill="#E4F3FC"/>
+    </symbol>
+
+    <!-- 06 Layers -->
+    <symbol id="ico6" viewBox="0 0 256 256">
+      <rect width="256" height="256" rx="54" fill="#0C2231"/>
+      <rect x="44" y="158" width="168" height="48" rx="14" fill="#214459"/>
+      <rect x="58" y="112" width="140" height="48" rx="14" fill="#2F6685"/>
+      <rect x="76" y="62" width="104" height="50" rx="14" fill="#5BA9E6"/>
+      <circle cx="101" cy="87" r="6" fill="#0C2231"/>
+      <rect x="116" y="82" width="40" height="10" rx="5" fill="#DDF1FD"/>
+    </symbol>
+
+    <!-- 07 Search chart -->
+    <symbol id="ico7" viewBox="0 0 256 256">
+      <rect width="256" height="256" rx="54" fill="#0F6CBD"/>
+      <circle cx="113" cy="107" r="51" fill="none" stroke="#FFFFFF" stroke-width="13"/>
+      <path d="M151 146l38 38" fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round"/>
+      <rect x="91" y="109" width="10" height="25" rx="5" fill="#B9DFFF"/>
+      <rect x="107" y="95" width="10" height="39" rx="5" fill="#FFFFFF"/>
+      <rect x="123" y="84" width="10" height="50" rx="5" fill="#B9DFFF"/>
+    </symbol>
+
+    <!-- 08 Segmented ring -->
+    <symbol id="ico8" viewBox="0 0 256 256">
+      <rect width="256" height="256" rx="54" fill="#081A25"/>
+      <circle cx="128" cy="128" r="68" fill="none" stroke="#203E51" stroke-width="25"/>
+      <circle cx="128" cy="128" r="68" fill="none" stroke="#5BA9E6" stroke-width="25" stroke-linecap="round" stroke-dasharray="118 310" transform="rotate(-90 128 128)"/>
+      <circle cx="128" cy="128" r="68" fill="none" stroke="#42B5A5" stroke-width="25" stroke-linecap="round" stroke-dasharray="52 375" transform="rotate(64 128 128)"/>
+      <circle cx="128" cy="128" r="16" fill="#E8F6FF"/>
+    </symbol>
+
+    <!-- 09 Trend -->
+    <symbol id="ico9" viewBox="0 0 256 256">
+      <rect width="256" height="256" rx="54" fill="#0F6CBD"/>
+      <rect x="48" y="160" width="30" height="48" rx="8" fill="#8EC8FF" opacity=".55"/>
+      <rect x="95" y="138" width="30" height="70" rx="8" fill="#A8D5FF" opacity=".72"/>
+      <rect x="142" y="112" width="30" height="96" rx="8" fill="#D7EEFF" opacity=".9"/>
+      <path d="M46 127l48-17 42 17 56-48" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M171 79h23v23" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+
+    <!-- 10 Grid -->
+    <symbol id="ico10" viewBox="0 0 256 256">
+      <rect width="256" height="256" rx="54" fill="#0B1F2C"/>
+      <rect x="44" y="44" width="80" height="80" rx="18" fill="#234355"/>
+      <rect x="132" y="44" width="80" height="80" rx="18" fill="#5BA9E6"/>
+      <rect x="44" y="132" width="80" height="80" rx="18" fill="#234355"/>
+      <rect x="132" y="132" width="80" height="80" rx="18" fill="#234355"/>
+      <circle cx="172" cy="84" r="9" fill="#E5F4FE"/>
+    </symbol>
+  </defs>
+</svg>
+</body>
+</html>

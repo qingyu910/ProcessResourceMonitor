@@ -1,0 +1,17 @@
+# 构建产物
+bin/
+obj/
+publish/
+*.user
+*.suo
+.vs/
+
+# 运行时数据
+data/
+settings.json
+startup-error.log
+*.log
+
+# 临时文件
+.idea/
+*.tmp

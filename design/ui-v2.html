@@ -1,0 +1,2674 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>资源监视器 · 系统总览 + 进程详情</title>
+<style>
+  :root {
+    --bg: #e9edf2;
+    --window: #ffffff;
+    --content: #f6f7f9;
+    --sidebar: #fbfbfc;
+    --card: #ffffff;
+    --border: #e4e7eb;
+    --border-strong: #cfd4db;
+    --text: #20252c;
+    --text-2: #5b6470;
+    --text-3: #8a929d;
+    --accent: #0f6cbd;
+    --accent-weak: #eaf3fc;
+    --hover: #f2f4f7;
+    --selected: #eaf3fc;
+    --cpu: #0f6cbd;
+    --mem: #0f766e;
+    --gpu: #6f5bd4;
+    --gpu2: #0e7490;
+    --gpu3: #a21caf;
+    --net-down: #0f6cbd;
+    --net-up: #1a7f37;
+    --disk: #b06d00;
+    --danger: #b42318;
+    --warn: #9a6700;
+    --ok: #1a7f37;
+    --grid: #edf0f3;
+    --scroll: #c9ced6;
+    --standby: #a9b6c6;
+    --memfree: #e8ecf0;
+    --cell: #fafbfc;
+    --shadow: 0 8px 24px rgba(16, 24, 40, .08);
+  }
+
+  [data-theme="dark"] {
+    --bg: #0f1011;
+    --window: #1f1f1f;
+    --content: #191919;
+    --sidebar: #1c1c1c;
+    --card: #242424;
+    --border: #3a3a3a;
+    --border-strong: #464646;
+    --text: #f2f2f2;
+    --text-2: #d2d2d2;
+    --text-3: #b0b0b0;
+    --accent: #5aa9e6;
+    --accent-weak: #1e3a50;
+    --hover: #2b2b2b;
+    --selected: #1e3a50;
+    --cpu: #5aa9e6;
+    --mem: #4fb8a8;
+    --gpu: #a89bf5;
+    --gpu2: #58c4d8;
+    --gpu3: #d78ee0;
+    --net-down: #5aa9e6;
+    --net-up: #6ccb8f;
+    --disk: #e0b252;
+    --danger: #ff6b6b;
+    --warn: #e0b252;
+    --ok: #6ccb8f;
+    --grid: #2e2e2e;
+    --scroll: #4a4a4a;
+    --standby: #4c5866;
+    --memfree: #2a2a2a;
+    --cell: #202020;
+    --shadow: 0 8px 24px rgba(0, 0, 0, .45);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+
+  body {
+    margin: 0;
+    padding: 14px;
+    overflow: auto;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button { font: inherit; color: inherit; }
+
+  .app {
+    height: calc(100vh - 28px);
+    min-height: 1000px;
+    min-width: 1240px;
+    display: flex;
+    flex-direction: column;
+    background: var(--window);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ---------- titlebar ---------- */
+  .titlebar {
+    height: 34px;
+    flex: 0 0 34px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 12px;
+    background: var(--window);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .titlebar svg.app-icon { width: 14px; height: 14px; color: var(--accent); }
+
+  .titlebar .title { font-size: 12px; color: var(--text-2); }
+
+  .wincontrols { margin-left: auto; display: flex; align-self: stretch; }
+
+  .winbtn {
+    width: 46px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    color: var(--text-2);
+    cursor: default;
+  }
+
+  .winbtn:hover { background: var(--hover); }
+  .winbtn.close:hover { background: #c42b1c; color: #fff; }
+  .winbtn svg { width: 10px; height: 10px; }
+
+  .workspace { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+  /* ---------- 上区：系统概览 ---------- */
+  .overview {
+    flex: 0 0 auto;
+    height: 39%;
+    min-height: 320px;
+    display: flex;
+    flex-direction: column;
+    padding: 0 16px;
+    background: var(--content);
+  }
+
+  .ov-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 9px 2px 8px;
+    min-width: 0;
+  }
+
+  .ov-head-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1 1 auto; }
+
+  .sect-toggle {
+    width: 21px;
+    height: 21px;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-3);
+    cursor: pointer;
+  }
+
+  .sect-toggle:hover { background: var(--hover); color: var(--text); }
+  .sect-toggle svg { width: 10px; height: 10px; transition: transform .15s ease; }
+  body.ov-collapsed #ovToggle svg, body.proc-collapsed #procToggle svg { transform: rotate(-90deg); }
+
+  .ov-mini {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 10px;
+    color: var(--text-3);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ov-mini em { font-style: normal; color: var(--text-2); }
+  body.ov-collapsed .ov-mini { display: flex; }
+  body.ov-collapsed .ov-sysline { display: none; }
+
+  .ov-title {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .ov-sysline {
+    min-width: 0;
+    font-size: 10px;
+    font-weight: 400;
+    color: var(--text-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ov-paused { display: none; font-size: 10px; color: var(--warn); }
+  body.paused .ov-paused { display: inline; }
+
+  .ov-tools { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+
+  .icon-btn {
+    width: 27px;
+    height: 23px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    background: var(--card);
+    color: var(--text-2);
+    cursor: pointer;
+    box-shadow: 0 0 0 2px transparent;
+  }
+
+  .icon-btn:hover { background: var(--hover); }
+  .icon-btn svg { width: 12px; height: 12px; }
+  .icon-btn .ic-sun { display: none; }
+  [data-theme="dark"] .icon-btn .ic-sun { display: block; }
+  [data-theme="dark"] .icon-btn .ic-moon { display: none; }
+
+  .ov-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(0, 1.14fr) minmax(0, 1fr) minmax(0, 1.08fr);
+    gap: 10px;
+    padding-bottom: 4px;
+  }
+
+  .ov-card {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 10px 12px 9px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  .ov-side { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+  .ov-side .ov-card { flex: 1 1 0; min-height: 0; }
+
+  .ov-label {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 10.5px;
+    color: var(--text-3);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .ov-label .hint { font-size: 9.5px; color: var(--text-3); opacity: .85; overflow: hidden; text-overflow: ellipsis; }
+
+  .ov-value { display: flex; align-items: baseline; gap: 3px; margin-top: 2px; }
+
+  .ov-value b {
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ov-value .unit { font-size: 10.5px; color: var(--text-3); }
+
+  .ov-sub {
+    display: flex;
+    gap: 12px;
+    margin-top: 3px;
+    font-size: 10px;
+    color: var(--text-3);
+    white-space: nowrap;
+  }
+
+  .ov-sub span, .ov-foot span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .ov-sub em, .ov-foot em { font-style: normal; color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+  .ov-canvas { position: relative; flex: 1 1 auto; min-height: 56px; margin-top: 6px; }
+  .ov-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+  .ov-foot {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 4px;
+    font-size: 9.5px;
+    color: var(--text-3);
+    white-space: nowrap;
+  }
+
+  /* 逻辑处理器 */
+  .core-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 7px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+    font-size: 10px;
+    color: var(--text-2);
+  }
+
+  .core-head em { font-style: normal; font-size: 9.5px; color: var(--text-3); }
+
+  .core-grid {
+    flex: 0 0 40%;
+    min-height: 128px;
+    margin-top: 6px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .core-cell {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    padding: 3px 5px 2px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--cell);
+    overflow: hidden;
+  }
+
+  .core-cell span {
+    font-size: 8.5px;
+    line-height: 1;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .core-spark { position: relative; flex: 1 1 auto; min-height: 0; margin-top: 2px; }
+  .core-spark canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+  /* 内存组成条 */
+  .seg-bar {
+    flex: 0 0 9px;
+    height: 9px;
+    display: flex;
+    margin-top: 7px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--grid);
+  }
+
+  .seg { display: block; height: 100%; }
+  .seg.used { background: var(--mem); }
+  .seg.modified { background: var(--warn); }
+  .seg.standby { background: var(--standby); }
+  .seg.free { background: var(--memfree); }
+
+  .seg-legend {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px 10px;
+    margin-top: 5px;
+    font-size: 9.5px;
+    color: var(--text-3);
+  }
+
+  .seg-legend span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .seg-legend em { font-style: normal; color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+  .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
+  .dot.used { background: var(--mem); }
+  .dot.modified { background: var(--warn); }
+  .dot.standby { background: var(--standby); }
+  .dot.free { background: var(--memfree); }
+  .dot.down { background: var(--net-down); }
+  .dot.up { background: var(--net-up); }
+  .dot.disk { background: var(--disk); }
+
+  /* 显存条 + 多 GPU 列表 */
+  .gpu-rows {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 7px;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll) transparent;
+  }
+
+  .gpu-row { min-width: 0; }
+  .gpu-row + .gpu-row { border-top: 1px dashed var(--border); padding-top: 7px; }
+
+  .gpu-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+
+  .gpu-dot { width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto; align-self: center; }
+
+  .gpu-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 10.5px;
+    color: var(--text-2);
+  }
+
+  .gpu-util { flex: 0 0 auto; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .gpu-sub {
+    display: grid;
+    grid-template-columns: auto minmax(28px, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    margin-top: 3px;
+    font-size: 9.5px;
+    color: var(--text-3);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gpu-bar { height: 4px; border-radius: 2px; background: var(--grid); overflow: hidden; }
+  .gpu-bar i { display: block; width: 0; height: 100%; border-radius: 2px; }
+
+  .gpu-sub em { font-style: normal; color: var(--text-2); }
+
+  .gpu-foot {
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 9.5px;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gpu-foot em { font-style: normal; color: var(--text-2); }
+
+  /* 紧凑卡片（网络 / 磁盘） */
+  .ov-card.compact { padding: 9px 12px 8px; }
+
+  .c-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+
+  .c-values { display: flex; align-items: baseline; gap: 10px; }
+
+  .cv { display: flex; align-items: baseline; gap: 3px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cv b { font-size: 15.5px; font-weight: 600; letter-spacing: -.01em; }
+  .cv em { font-style: normal; font-size: 9.5px; color: var(--text-3); }
+  .cv i { font-style: normal; font-size: 11px; font-weight: 600; }
+  .cv i.down { color: var(--net-down); }
+  .cv i.up { color: var(--net-up); }
+  .cv i.disk { color: var(--disk); }
+
+  /* 分栏拖动条 */
+  .splitter {
+    flex: 0 0 10px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: ns-resize;
+    touch-action: none;
+  }
+
+  .splitter::before {
+    content: "";
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    top: 50%;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .splitter .grip {
+    position: relative;
+    display: flex;
+    gap: 3px;
+    padding: 2px 9px;
+    border-radius: 4px;
+    background: var(--content);
+  }
+
+  .splitter .grip i { width: 10px; height: 2px; border-radius: 1px; background: var(--border-strong); }
+  .splitter:hover .grip i, body.resizing .grip i { background: var(--accent); }
+  body.resizing { cursor: ns-resize; }
+
+  /* 折叠状态 */
+  body.ov-collapsed .overview { height: auto !important; min-height: 0; }
+  body.ov-collapsed .overview .ov-grid { display: none; }
+  body.proc-collapsed .overview { flex: 1 1 auto; height: auto !important; min-height: 0; }
+  body.proc-collapsed .shell { display: none; }
+  body.ov-collapsed .splitter, body.proc-collapsed .splitter { display: none; }
+
+  /* 下区标题条 */
+  .proc-head {
+    flex: 0 0 28px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 16px 0 13px;
+    background: var(--window);
+    border-bottom: 1px solid var(--border);
+    font-size: 10.5px;
+    color: var(--text-3);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .proc-title { font-size: 12px; font-weight: 600; color: var(--text); flex: 0 0 auto; }
+
+  .proc-mini {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .proc-mini em { font-style: normal; color: var(--text-2); }
+
+  .proc-count { margin-left: auto; flex: 0 0 auto; }
+
+  /* ---------- 下区：进程监视（沿用原布局） ---------- */
+  .shell { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 318px minmax(0, 1fr); }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+  }
+
+  .side-head { padding: 13px 12px 8px; flex: 0 0 auto; }
+
+  .side-title { display: flex; align-items: baseline; justify-content: space-between; padding: 0 2px; }
+
+  .side-title h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: .01em; }
+
+  .side-title span { font-size: 10.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+  .search {
+    margin-top: 10px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 9px;
+    background: var(--card);
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+  }
+
+  .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(15, 108, 189, .12); }
+
+  .search svg { width: 13px; height: 13px; color: var(--text-3); flex: 0 0 auto; }
+
+  .search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 11.5px;
+    user-select: text;
+  }
+
+  .search input::placeholder { color: var(--text-3); }
+
+  .sort-row { margin-top: 9px; display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
+
+  .sort-row > span { font-size: 10.5px; color: var(--text-3); }
+
+  .sort-group { display: flex; gap: 12px; }
+
+  .sort {
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: var(--text-3);
+    font-size: 10.5px;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sort:hover { color: var(--text-2); }
+  .sort.active { color: var(--accent); font-weight: 600; }
+
+  .proc-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 2px 7px 8px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll) transparent;
+  }
+
+  .proc-list::-webkit-scrollbar { width: 9px; }
+  .proc-list::-webkit-scrollbar-thumb {
+    background: var(--scroll);
+    border-radius: 6px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .proc-row {
+    position: relative;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 9px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .proc-row:hover { background: var(--hover); }
+  .proc-row.selected { background: var(--selected); }
+  .proc-row.selected::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--accent);
+  }
+
+  .p-icon {
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--cell);
+    color: var(--text-2);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .proc-row.selected .p-icon { border-color: var(--border-strong); background: var(--card); color: var(--accent); }
+
+  .p-main { min-width: 0; }
+  .p-name {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: .01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.25;
+  }
+
+  .p-sub {
+    display: block;
+    margin-top: 1px;
+    font-size: 10px;
+    color: var(--text-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .p-metrics { text-align: right; line-height: 1.25; }
+  .p-cpu { display: block; font-size: 11.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .p-mem { display: block; font-size: 10px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+  .empty { padding: 40px 16px; text-align: center; font-size: 11px; color: var(--text-3); line-height: 1.7; }
+  .empty b { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 500; color: var(--text-2); }
+
+  .side-foot {
+    height: 30px;
+    flex: 0 0 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 13px;
+    border-top: 1px solid var(--border);
+    font-size: 10px;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .main {
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--content);
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll) transparent;
+  }
+
+  .main::-webkit-scrollbar { width: 9px; }
+  .main::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 6px; border: 2px solid transparent; background-clip: padding-box; }
+
+  .detail-head { flex: 0 0 auto; min-height: 42px; display: flex; align-items: center; gap: 10px; }
+
+  .proc-avatar {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text-2);
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .head-text { flex: 1; min-width: 0; }
+
+  .name-row { display: flex; align-items: center; gap: 8px; }
+
+  .name-row h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .state {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    color: var(--ok);
+    flex: 0 0 auto;
+  }
+
+  .state i { width: 5px; height: 5px; border-radius: 50%; background: var(--ok); }
+
+  .meta {
+    margin-top: 2px;
+    font-size: 10.5px;
+    color: var(--text-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .actions { display: flex; gap: 7px; flex: 0 0 auto; }
+
+  .btn {
+    height: 29px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    background: var(--card);
+    color: var(--text-2);
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .btn:hover { background: var(--hover); color: var(--text); }
+  .btn svg { width: 12px; height: 12px; }
+  .btn .ic-play { display: none; }
+  body.paused .btn .ic-pause { display: none; }
+  body.paused .btn .ic-play { display: block; }
+
+  .btn.danger { color: var(--danger); }
+  .btn.danger:hover { background: #fdf3f2; }
+  .btn.danger:hover { border-color: #e2b6b1; }
+
+  .cards { flex: 0 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+
+  .card {
+    padding: 9px 12px 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    min-width: 0;
+  }
+
+  .card-label { font-size: 10.5px; color: var(--text-3); }
+
+  .card-value {
+    margin-top: 3px;
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    font-size: 25px;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card-value span { font-size: 10.5px; font-weight: 400; color: var(--text-3); letter-spacing: 0; }
+
+  .card-sub {
+    margin-top: 4px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 10px;
+    color: var(--text-3);
+    white-space: nowrap;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card-sub em { font-style: normal; color: var(--text-2); }
+
+  .charts {
+    flex: 1 1 auto;
+    min-height: 250px;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  .panel-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+  .panel-title { font-size: 12.5px; font-weight: 600; }
+
+  .sample-hint { margin-left: 8px; font-size: 10px; font-weight: 400; color: var(--text-3); }
+
+  .paused-hint { display: none; margin-left: 8px; font-size: 10px; color: var(--warn); }
+  body.paused .paused-hint { display: inline; }
+
+  .range-group { display: flex; border: 1px solid var(--border-strong); border-radius: 5px; overflow: hidden; }
+
+  .range-group button {
+    height: 23px;
+    padding: 0 9px;
+    border: 0;
+    border-left: 1px solid var(--border-strong);
+    background: var(--card);
+    color: var(--text-2);
+    font-size: 10px;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .range-group button:first-child { border-left: 0; }
+  .range-group button:hover { background: var(--hover); }
+  .range-group button.active { background: var(--accent-weak); color: var(--text); font-weight: 600; }
+
+  .chart { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-top: 5px; }
+  .chart + .chart { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--border); }
+
+  .chart-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 10px;
+    color: var(--text-3);
+    min-width: 0;
+  }
+
+  .chart-name { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-2); white-space: nowrap; }
+
+  .legend-line { width: 12px; height: 2px; display: inline-block; border-radius: 1px; }
+  .legend-line.cpu { background: var(--cpu); }
+  .legend-line.mem { background: var(--mem); }
+
+  .chart-stats { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .chart-stats b { font-weight: 600; color: var(--text-2); }
+
+  .chart-canvas { flex: 1; min-height: 64px; position: relative; }
+
+  .chart-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+  .proc-info {
+    flex: 0 0 auto;
+    min-height: 48px;
+    display: grid;
+    grid-template-columns: 84px 96px 74px 110px minmax(0, 1fr);
+    align-items: center;
+    padding: 8px 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  .info-item { min-width: 0; padding: 0 14px; border-left: 1px solid var(--border); }
+  .info-item:first-child { padding-left: 0; border-left: 0; }
+
+  .info-item label { display: block; font-size: 9.5px; color: var(--text-3); letter-spacing: .02em; }
+
+  .info-item b {
+    display: block;
+    margin-top: 2px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .statusbar {
+    height: 30px;
+    flex: 0 0 30px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    border-top: 1px solid var(--border);
+    background: var(--sidebar);
+    font-size: 10px;
+    color: var(--text-3);
+    white-space: nowrap;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .statusbar .status-text { color: var(--text-2); }
+  .statusbar .sep { width: 1px; height: 10px; background: var(--border-strong); }
+  .statusbar .spacer { flex: 1; }
+
+  /* ---------- tooltip ---------- */
+  .chart-tip {
+    position: fixed;
+    z-index: 50;
+    min-width: 120px;
+    padding: 6px 9px;
+    background: var(--card);
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    box-shadow: 0 4px 12px rgba(16, 24, 40, .10);
+    font-size: 10px;
+    color: var(--text);
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .chart-tip.show { opacity: 1; visibility: visible; }
+  .tip-time { margin-bottom: 3px; font-size: 9.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .tip-row { display: flex; justify-content: space-between; gap: 16px; line-height: 1.6; }
+  .tip-row span { color: var(--text-3); display: inline-flex; align-items: center; }
+  .tip-row b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tip-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+
+  /* ---------- dialog ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: grid;
+    place-items: center;
+    background: rgba(16, 24, 40, .32);
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .overlay.open { opacity: 1; visibility: visible; }
+
+  .dialog {
+    width: 336px;
+    padding: 18px;
+    background: var(--card);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    box-shadow: 0 16px 40px rgba(16, 24, 40, .20);
+  }
+
+  .dialog h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+
+  .dialog p { margin: 0; font-size: 11px; line-height: 1.7; color: var(--text-2); }
+  .dialog p b { color: var(--text); font-weight: 600; }
+  .dialog .note { margin-top: 6px; font-size: 10px; color: var(--text-3); }
+
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 16px; }
+  .dialog-actions .btn { height: 28px; }
+
+  .btn.primary {
+    border-color: var(--danger);
+    background: var(--danger);
+    color: #fff;
+  }
+
+  .btn.primary:hover { background: #9f1f15; border-color: #9f1f15; color: #fff; }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  ::selection { background: #cfe4f7; }
+
+  @media (max-width: 1420px) {
+    .shell { grid-template-columns: 296px minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="titlebar">
+    <svg class="app-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M1.5 8h3l1.7-4.2 3.1 8.4 1.7-4.2h3.5"/>
+    </svg>
+    <span class="title">资源监视器</span>
+    <div class="wincontrols" aria-hidden="true">
+      <button class="winbtn" tabindex="-1"><svg viewBox="0 0 10 10" stroke="currentColor" stroke-width="1"><path d="M1 5h8"/></svg></button>
+      <button class="winbtn" tabindex="-1"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1"><rect x="1.5" y="1.5" width="7" height="7"/></svg></button>
+      <button class="winbtn close" tabindex="-1"><svg viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.1"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg></button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- 上区：系统总览 -->
+    <section class="overview">
+      <div class="ov-head">
+        <div class="ov-head-left">
+          <button class="sect-toggle" id="ovToggle" type="button" title="折叠 / 展开系统概览" aria-label="折叠或展开系统概览">
+            <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6.5 5 3l3.5 3.5"/></svg>
+          </button>
+          <div class="ov-title">
+            系统概览
+            <span class="ov-sysline">Intel Core i7-12700H · 20 逻辑处理器 · 15.9 GB · 2 个 GPU · Windows 11</span>
+            <span class="ov-paused">已暂停采样</span>
+          </div>
+          <span class="ov-mini" id="ovMini">—</span>
+        </div>
+        <div class="ov-tools">
+          <div class="range-group" id="ovRange">
+            <button class="active" data-range="60" type="button">60 秒</button>
+            <button data-range="300" type="button">5 分钟</button>
+            <button data-range="900" type="button">15 分钟</button>
+          </div>
+          <button class="icon-btn" id="themeBtn" type="button" title="切换深色 / 浅色主题（设计原型）">
+            <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M20.5 14.5a8.5 8.5 0 1 1-11-11 7 7 0 0 0 11 11Z"/></svg>
+            <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.2 5.2l1.8 1.8M17 17l1.8 1.8M18.8 5.2 17 7M7 17l-1.8 1.8"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="ov-grid">
+        <!-- CPU：总趋势 + 逻辑处理器网格 -->
+        <article class="ov-card">
+          <div class="ov-label">CPU <span class="hint">14 核 / 20 线程</span></div>
+          <div class="ov-value"><b id="ovCpuVal">—</b><span class="unit">%</span></div>
+          <div class="ov-sub">
+            <span>速度 <em id="ovCpuSpeed">—</em></span>
+            <span>内核时间 <em id="ovCpuKernel">—</em></span>
+            <span>基准 <em>2.30 GHz</em></span>
+          </div>
+          <div class="ov-canvas"><canvas id="ovCpuChart"></canvas></div>
+          <div class="core-head"><span>逻辑处理器</span><em>利用率越高颜色越暖</em></div>
+          <div class="core-grid" id="coreGrid"></div>
+        </article>
+
+        <!-- 内存：总趋势 + 组成条 -->
+        <article class="ov-card">
+          <div class="ov-label">内存 <span class="hint">DDR5 · 2/4 槽</span></div>
+          <div class="ov-value"><b id="ovMemVal">—</b><span class="unit">%</span></div>
+          <div class="ov-sub">
+            <span><em id="ovMemUsed">—</em> / 15.9 GB</span>
+            <span>提交 <em id="ovMemCommit">—</em></span>
+          </div>
+          <div class="ov-canvas"><canvas id="ovMemChart"></canvas></div>
+          <div class="seg-bar" id="memBar">
+            <i class="seg used" style="width:0%"></i>
+            <i class="seg modified" style="width:0%"></i>
+            <i class="seg standby" style="width:0%"></i>
+            <i class="seg free" style="width:0%"></i>
+          </div>
+          <div class="seg-legend">
+            <span><i class="dot used"></i>使用中 <em id="memUsedTxt">—</em></span>
+            <span><i class="dot modified"></i>已修改 <em id="memModTxt">—</em></span>
+            <span><i class="dot standby"></i>备用 <em id="memStdTxt">—</em></span>
+            <span><i class="dot free"></i>可用 <em id="memFreeTxt">—</em></span>
+          </div>
+          <div class="ov-foot">
+            <span>速度 <em>3200 MHz</em></span>
+            <span>已用 / 总量 <em id="memRatio">—</em></span>
+          </div>
+        </article>
+
+        <!-- GPU：多适配器趋势 + 每卡状态 -->
+        <article class="ov-card">
+          <div class="ov-label">GPU <span class="hint" id="gpuHint">—</span></div>
+          <div class="ov-canvas"><canvas id="ovGpuChart"></canvas></div>
+          <div class="gpu-rows" id="gpuRows"></div>
+        </article>
+
+        <!-- 右列：网络 + 磁盘 -->
+        <div class="ov-side">
+          <article class="ov-card compact">
+            <div class="c-head">
+              <div class="ov-label">网络</div>
+              <div class="c-values">
+                <span class="cv"><i class="down">↓</i><b id="ovNetDown">—</b><em>MB/s</em></span>
+                <span class="cv"><i class="up">↑</i><b id="ovNetUp">—</b><em>MB/s</em></span>
+              </div>
+            </div>
+            <div class="ov-canvas"><canvas id="ovNetChart"></canvas></div>
+            <div class="ov-foot">
+              <span>WLAN · Intel Wi-Fi 6E AX211</span>
+              <span><em>866 Mbps</em></span>
+            </div>
+          </article>
+
+          <article class="ov-card compact">
+            <div class="c-head">
+              <div class="ov-label">磁盘</div>
+              <div class="c-values">
+                <span class="cv"><b id="ovDiskVal">—</b><em>% 活动</em></span>
+              </div>
+            </div>
+            <div class="ov-canvas"><canvas id="ovDiskChart"></canvas></div>
+            <div class="ov-foot">
+              <span>读 <em id="diskRead">—</em> · 写 <em id="diskWrite">—</em></span>
+              <span><em>C:</em> NVMe · 68%</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 上下分栏拖动 -->
+    <div class="splitter" id="splitter" title="拖动调整上下区域高度，双击恢复默认比例">
+      <span class="grip"><i></i><i></i><i></i></span>
+    </div>
+
+    <!-- 下区标题条 -->
+    <div class="proc-head">
+      <button class="sect-toggle" id="procToggle" type="button" title="折叠 / 展开进程监视" aria-label="折叠或展开进程监视">
+        <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6.5 5 3l3.5 3.5"/></svg>
+      </button>
+      <span class="proc-title">进程监视</span>
+      <span class="proc-mini" id="procMini">—</span>
+      <span class="proc-count" id="procCount2">—</span>
+    </div>
+
+    <!-- 下区：进程监视 -->
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="side-head">
+          <div class="side-title">
+            <h1>进程</h1>
+            <span id="procCount">—</span>
+          </div>
+
+          <label class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.6 15.6 4.4 4.4"/>
+            </svg>
+            <input id="searchInput" type="text" placeholder="搜索名称或 PID" autocomplete="off" spellcheck="false" aria-label="搜索进程">
+          </label>
+
+          <div class="sort-row">
+            <span>排序</span>
+            <div class="sort-group" id="sortGroup">
+              <button class="sort active" data-sort="cpu" type="button">CPU ↓</button>
+              <button class="sort" data-sort="mem" type="button">内存</button>
+              <button class="sort" data-sort="name" type="button">名称</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="proc-list" id="procList" role="listbox" aria-label="进程列表"></div>
+
+        <div class="side-foot">
+          <span id="sideLive">每 1 秒刷新</span>
+          <span id="sideCount">—</span>
+        </div>
+      </aside>
+
+      <main class="main">
+        <section class="detail-head">
+          <div class="proc-avatar" id="heroIcon">C</div>
+          <div class="head-text">
+            <div class="name-row">
+              <h2 id="heroName">chrome.exe</h2>
+              <span class="state"><i></i>运行中</span>
+            </div>
+            <div class="meta" id="heroMeta"></div>
+          </div>
+          <div class="actions">
+            <button class="btn" id="pauseBtn" type="button">
+              <svg class="ic-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="4.5" width="3.6" height="15" rx="1"/><rect x="13.9" y="4.5" width="3.6" height="15" rx="1"/></svg>
+              <svg class="ic-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6c0 .9 1 1.4 1.7.9l10-6.8c.6-.4.6-1.4 0-1.8l-10-6.8c-.7-.5-1.7 0-1.7.9Z"/></svg>
+              <span id="pauseLabel">暂停采样</span>
+            </button>
+            <button class="btn danger" id="killBtn" type="button">结束进程</button>
+          </div>
+        </section>
+
+        <section class="cards">
+          <article class="card">
+            <div class="card-label">CPU 使用率</div>
+            <div class="card-value"><b id="cpuVal">—</b><span>%</span></div>
+            <div class="card-sub"><span>峰值 <em id="cpuPeak">—</em></span><span>均值 <em id="cpuAvg">—</em></span></div>
+          </article>
+
+          <article class="card">
+            <div class="card-label">内存（私有工作集）</div>
+            <div class="card-value"><b id="memVal">—</b><span id="memUnit">GB</span></div>
+            <div class="card-sub"><span>提交 <em id="memPriv">—</em></span><span>峰值 <em id="memPeak">—</em></span></div>
+          </article>
+
+          <article class="card">
+            <div class="card-label">线程数</div>
+            <div class="card-value"><b id="threadsVal">—</b></div>
+            <div class="card-sub"><span>窗口范围</span><em id="threadsRange">—</em></div>
+          </article>
+
+          <article class="card">
+            <div class="card-label">句柄数</div>
+            <div class="card-value"><b id="handlesVal">—</b></div>
+            <div class="card-sub"><span>窗口范围</span><em id="handlesRange">—</em></div>
+          </article>
+        </section>
+
+        <section class="charts">
+          <div class="panel-head">
+            <div class="panel-title">资源趋势
+              <span class="sample-hint">1 秒采样</span>
+              <span class="paused-hint">已暂停</span>
+            </div>
+            <div class="range-group" id="rangeGroup">
+              <button class="active" data-range="60" type="button">60 秒</button>
+              <button data-range="300" type="button">5 分钟</button>
+              <button data-range="900" type="button">15 分钟</button>
+            </div>
+          </div>
+
+          <div class="chart">
+            <div class="chart-head">
+              <div class="chart-name"><i class="legend-line cpu"></i>CPU 使用率</div>
+              <div class="chart-stats" id="cpuStats">—</div>
+            </div>
+            <div class="chart-canvas"><canvas id="cpuChart"></canvas></div>
+          </div>
+
+          <div class="chart">
+            <div class="chart-head">
+              <div class="chart-name"><i class="legend-line mem"></i>内存（私有工作集）</div>
+              <div class="chart-stats" id="memStats">—</div>
+            </div>
+            <div class="chart-canvas"><canvas id="memChart"></canvas></div>
+          </div>
+        </section>
+
+        <section class="proc-info">
+          <div class="info-item"><label>启动时间</label><b id="infoStart">—</b></div>
+          <div class="info-item"><label>运行时长</label><b id="infoUptime">—</b></div>
+          <div class="info-item"><label>优先级</label><b id="infoPrio">—</b></div>
+          <div class="info-item"><label>用户</label><b id="infoUser">—</b></div>
+          <div class="info-item"><label>可执行文件</label><b id="infoPath">—</b></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <footer class="statusbar">
+    <span class="status-text" id="statusText">采样中 · 每 1.0 秒</span>
+    <span class="sep"></span>
+    <span>数据源：Process / 性能计数器 / GPU 驱动（原型为模拟数据）</span>
+    <span class="spacer"></span>
+    <span id="statusPid">PID —</span>
+    <span class="sep"></span>
+    <span>只读 · 本机</span>
+  </footer>
+</div>
+
+<div class="chart-tip" id="chartTip"></div>
+
+<div class="overlay" id="killOverlay">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="killTitle">
+    <h3 id="killTitle">结束进程？</h3>
+    <p>确定要结束 <b id="killName">chrome.exe</b>（<span id="killPid">PID 0</span>）吗？未保存的数据可能会丢失。</p>
+    <p class="note">这是界面原型，不会真正结束系统进程。</p>
+    <div class="dialog-actions">
+      <button class="btn" type="button" id="cancelKill">取消</button>
+      <button class="btn primary" type="button" id="confirmKill">结束进程</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const pad2 = n => String(n).padStart(2, '0');
+
+  function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  }
+
+  function withAlpha(hex, a) {
+    const h = (hex || '#888888').replace('#', '');
+    const n = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+    return 'rgba(' + parseInt(n.slice(0, 2), 16) + ',' + parseInt(n.slice(2, 4), 16) + ',' + parseInt(n.slice(4, 6), 16) + ',' + a + ')';
+  }
+
+  function fmtClock(ts, short) {
+    const d = new Date(ts);
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + (short ? '' : ':' + pad2(d.getSeconds()));
+  }
+
+  function fmtMem(mb) {
+    return mb >= 1024 ? (mb / 1024).toFixed(2) + ' GB' : Math.round(mb) + ' MB';
+  }
+
+  function fmtRate(v) {
+    return v >= 10 ? v.toFixed(0) + ' MB/s' : v.toFixed(1) + ' MB/s';
+  }
+
+  function fmtRateVal(v) {
+    return v >= 10 ? v.toFixed(0) : v.toFixed(1);
+  }
+
+  function fmtDuration(ms) {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    return Math.floor(s / 3600) + ':' + pad2(Math.floor((s % 3600) / 60)) + ':' + pad2(s % 60);
+  }
+
+  function fmtInt(n) {
+    return Math.round(n).toLocaleString('en-US');
+  }
+
+  function niceStep(x, steps) {
+    if (!(x > 0)) return 1;
+    const exp = Math.floor(Math.log10(x));
+    const base = Math.pow(10, exp);
+    const f = x / base;
+    const set = steps || [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+    let nf = 10;
+    for (const s of set) {
+      if (f <= s + 1e-9) { nf = s; break; }
+    }
+    return nf * base;
+  }
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const state = {
+    processes: [],
+    selectedPid: 0,
+    sort: 'cpu',
+    query: '',
+    range: 60,      // 下区图表窗口（秒）
+    ovRange: 60,    // 上区总览窗口（秒）
+    paused: false,
+    pendingKill: null,
+    tickCount: 0
+  };
+
+  const tipEl = $('#chartTip');
+
+  function hideTip() {
+    tipEl.classList.remove('show');
+  }
+
+  /* ================= 系统总览：模拟数据 ================= */
+
+  const TOTAL_MEM = 15.9;
+  const CORES = 20;
+
+  /* 演示多显卡：集显 + 独显 */
+  const GPUS = [
+    { name: 'Intel UHD Graphics', driver: '31.0.101.4502', vram: 0.5, shared: 7.9, base: 6, burst: 24 },
+    { name: 'NVIDIA GeForce RTX 4070 Laptop', driver: '551.86', vram: 8.0, shared: 7.9, base: 18, burst: 42 }
+  ];
+  const GPU_COLORS = ['--gpu', '--gpu2', '--gpu3'];
+
+  const SYS_STATE = {
+    cpu: 12, kernel: 2.6,
+    memUsed: 9.4, memMod: 0.9, memStd: 3.2,
+    netDown: 1.2, netUp: 0.3,
+    diskActive: 4, diskRead: 20, diskWrite: 6,
+    cores: [],
+    gpus: GPUS.map((g, i) => ({ v: g.base, temp: 46 + i * 10, ded: g.vram * 0.25, shr: 0.6 }))
+  };
+
+  const SYS_HIST = { cpu: [], cores: [], mem: [], gpus: GPUS.map(() => []), net: [], disk: [] };
+  SYS_HIST.cores = Array.from({ length: CORES }, () => []);
+
+  function sysAdvance(rnd) {
+    const s = SYS_STATE;
+
+    if (rnd() < 0.018) s.cpu += 5 + rnd() * 18;
+    s.cpu += (rnd() - 0.5) * 2.4 + (12 - s.cpu) * 0.06;
+    s.cpu = clamp(s.cpu, 1, 97);
+
+    s.kernel += ((s.cpu * 0.16 + 1.2) - s.kernel) * 0.08 + (rnd() - 0.5) * 0.6;
+    s.kernel = clamp(s.kernel, 0.2, 60);
+
+    for (let c = 0; c < CORES; c++) {
+      let v = s.cores[c];
+      v += (rnd() - 0.5) * 4.5 + (s.cpu - v) * 0.05;
+      if (rnd() < 0.02) v += 18 + rnd() * 30;
+      s.cores[c] = clamp(v, 0.4, 99);
+    }
+
+    s.memUsed += (rnd() - 0.5) * 0.09 + (9.4 - s.memUsed) * 0.02;
+    if (rnd() < 0.008) s.memUsed += 0.15 + rnd() * 0.25;
+    s.memUsed = clamp(s.memUsed, 6.2, 12.4);
+
+    s.memMod += (rnd() - 0.5) * 0.03 + (0.9 - s.memMod) * 0.02;
+    s.memMod = clamp(s.memMod, 0.4, 1.6);
+
+    s.memStd += (rnd() - 0.5) * 0.06 + (3.2 - s.memStd) * 0.01;
+    s.memStd = clamp(s.memStd, 1.4, 4.6);
+
+    s.gpus.forEach((g, i) => {
+      const def = GPUS[i];
+      if (rnd() < 0.03) g.v += 8 + rnd() * def.burst;
+      g.v += (rnd() - 0.5) * 2 + (def.base - g.v) * 0.04;
+      g.v = clamp(g.v, 1, 99);
+
+      g.temp += ((48 + g.v * 0.22 + i * 2) - g.temp) * 0.05 + (rnd() - 0.5) * 0.6;
+
+      g.ded += ((def.vram * 0.18 + g.v * 0.045) - g.ded) * 0.05 + (rnd() - 0.5) * 0.06;
+      g.ded = clamp(g.ded, def.vram * 0.08, def.vram * 0.92);
+
+      g.shr += (rnd() - 0.5) * 0.03 + (0.7 - g.shr) * 0.02;
+      g.shr = clamp(g.shr, 0.2, 3.0);
+    });
+
+    if (rnd() < 0.04) s.netDown += 3 + rnd() * 18;
+    s.netDown += (rnd() - 0.5) * 0.8 + (1.1 - s.netDown) * 0.05;
+    s.netDown = clamp(s.netDown, 0.05, 42);
+
+    if (rnd() < 0.05) s.netUp += 0.5 + rnd() * 2.5;
+    s.netUp += (rnd() - 0.5) * 0.25 + (0.3 - s.netUp) * 0.05;
+    s.netUp = clamp(s.netUp, 0.02, 7);
+
+    if (rnd() < 0.05) s.diskActive += 6 + rnd() * 24;
+    s.diskActive += (rnd() - 0.5) * 2.6 + (5 - s.diskActive) * 0.05;
+    s.diskActive = clamp(s.diskActive, 0.5, 98);
+
+    s.diskRead += ((10 + s.diskActive * 3.2) - s.diskRead) * 0.06 + (rnd() - 0.5) * 6;
+    s.diskRead = clamp(s.diskRead, 0.5, 320);
+
+    s.diskWrite += ((4 + s.diskActive * 1.4) - s.diskWrite) * 0.06 + (rnd() - 0.5) * 4;
+    s.diskWrite = clamp(s.diskWrite, 0.2, 160);
+  }
+
+  function sysPush(ts) {
+    const s = SYS_STATE;
+    SYS_HIST.cpu.push({ t: ts, v: s.cpu, k: s.kernel });
+    for (let c = 0; c < CORES; c++) SYS_HIST.cores[c].push(s.cores[c]);
+    SYS_HIST.mem.push({ t: ts, used: s.memUsed, modified: s.memMod, standby: s.memStd });
+    s.gpus.forEach((g, i) => SYS_HIST.gpus[i].push({ t: ts, v: g.v, temp: g.temp, ded: g.ded, shr: g.shr }));
+    SYS_HIST.net.push({ t: ts, down: s.netDown, up: s.netUp });
+    SYS_HIST.disk.push({ t: ts, active: s.diskActive, read: s.diskRead, write: s.diskWrite });
+
+    ['cpu', 'mem', 'net', 'disk'].forEach(k => {
+      if (SYS_HIST[k].length > 900) SYS_HIST[k].shift();
+    });
+    SYS_HIST.cores.forEach(a => { if (a.length > 900) a.shift(); });
+    SYS_HIST.gpus.forEach(a => { if (a.length > 900) a.shift(); });
+  }
+
+  (function initSys() {
+    const rnd = mulberry32(0x51F7A11);
+    for (let c = 0; c < CORES; c++) SYS_STATE.cores.push(3 + rnd() * 22);
+    const now = Date.now();
+    for (let i = 899; i >= 0; i--) {
+      sysAdvance(rnd);
+      sysPush(now - i * 1000);
+    }
+  })();
+
+  /* ================= 系统总览：图表 ================= */
+
+  class OvChart {
+    constructor(canvas, opts) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.wrap = canvas.parentElement;
+      this.opts = opts;
+      this.hover = null;
+      this.geo = null;
+      this.w = 0;
+      this.h = 0;
+      new ResizeObserver(() => this.resize()).observe(this.wrap);
+      canvas.addEventListener('pointermove', e => this.onMove(e));
+      canvas.addEventListener('pointerleave', () => {
+        this.hover = null;
+        hideTip();
+        this.draw();
+      });
+      this.resize();
+    }
+
+    resize() {
+      const r = this.wrap.getBoundingClientRect();
+      if (r.width < 10 || r.height < 10) return;
+      const dpr = window.devicePixelRatio || 1;
+      this.w = r.width;
+      this.h = r.height;
+      this.canvas.width = Math.round(r.width * dpr);
+      this.canvas.height = Math.round(r.height * dpr);
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.draw();
+    }
+
+    draw() {
+      const ctx = this.ctx;
+      const W = this.w;
+      const H = this.h;
+      if (!W || !H) return;
+
+      ctx.clearRect(0, 0, W, H);
+      const hists = this.opts.series.map(s =>
+        s.histIndex !== undefined ? SYS_HIST.gpus[s.histIndex] : SYS_HIST[this.opts.hist]);
+      const data = hists[0].slice(-state.ovRange);
+      if (data.length < 2) return;
+
+      const padL = 40, padR = 12, padT = 8, padB = 16;
+      const x0 = padL, x1 = W - padR, y0 = padT, y1 = H - padB;
+      if (x1 <= x0 || y1 <= y0) return;
+
+      let peak = 0;
+      this.opts.series.forEach((s, si) => {
+        for (const d of hists[si].slice(-state.ovRange)) {
+          const v = d[s.key];
+          if (v > peak) peak = v;
+        }
+      });
+
+      let top;
+      if (this.opts.fixedTop) {
+        top = this.opts.fixedTop;
+      } else {
+        const need = Math.max(peak * 1.12, this.opts.minTop || 1);
+        const step = niceStep(need / 4, this.opts.steps);
+        top = step * 4;
+      }
+
+      const muted = cssVar('--text-3');
+      const grid = cssVar('--grid');
+
+      ctx.font = '10px "Segoe UI", "Microsoft YaHei UI", sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'right';
+      ctx.lineWidth = 1;
+
+      for (let i = 0; i <= 4; i++) {
+        const y = y1 - (i / 4) * (y1 - y0);
+        ctx.strokeStyle = grid;
+        ctx.beginPath();
+        ctx.moveTo(x0, Math.round(y) + 0.5);
+        ctx.lineTo(x1, Math.round(y) + 0.5);
+        ctx.stroke();
+        ctx.fillStyle = muted;
+        ctx.fillText(this.opts.yLabel(top * i / 4, top), x0 - 6, y);
+      }
+
+      ctx.textBaseline = 'top';
+      const xTicks = W < 320 ? 3 : (W < 540 ? 4 : 5);
+      for (let k = 0; k < xTicks; k++) {
+        const idx = Math.round(k * (data.length - 1) / (xTicks - 1));
+        const x = x0 + (k * (x1 - x0)) / (xTicks - 1);
+        ctx.textAlign = k === 0 ? 'left' : (k === xTicks - 1 ? 'right' : 'center');
+        ctx.fillStyle = muted;
+        ctx.fillText(fmtClock(data[idx].t, state.ovRange > 300), x, y1 + 5);
+      }
+
+      const px = i => x0 + (i * (x1 - x0)) / (data.length - 1);
+      const py = v => y1 - (v / top) * (y1 - y0);
+      const geoLines = [];
+
+      this.opts.series.forEach((s, si) => {
+        const color = cssVar(s.colorVar);
+        const vals = hists[si].slice(-state.ovRange).map(d => d[s.key]);
+
+        if (this.opts.fill && si === 0) {
+          ctx.beginPath();
+          ctx.moveTo(px(0), py(vals[0]));
+          for (let i = 1; i < vals.length; i++) ctx.lineTo(px(i), py(vals[i]));
+          ctx.lineTo(px(vals.length - 1), y1);
+          ctx.lineTo(px(0), y1);
+          ctx.closePath();
+          ctx.fillStyle = withAlpha(color, 0.06);
+          ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(px(0), py(vals[0]));
+        for (let i = 1; i < vals.length; i++) ctx.lineTo(px(i), py(vals[i]));
+        ctx.strokeStyle = color;
+        ctx.lineWidth = si === 0 ? 1.5 : 1.2;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        const lx = px(vals.length - 1);
+        const ly = py(vals[vals.length - 1]);
+        ctx.beginPath();
+        ctx.arc(lx, ly, 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+
+        geoLines.push({ vals, color, series: s });
+      });
+
+      let hoverIdx = null;
+      if (this.hover != null) {
+        const rel = clamp((this.hover - x0) / (x1 - x0), 0, 1);
+        hoverIdx = Math.round(rel * (data.length - 1));
+        const hx = px(hoverIdx);
+
+        ctx.strokeStyle = cssVar('--border-strong');
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(hx, y0);
+        ctx.lineTo(hx, y1);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        geoLines.forEach(l => {
+          const hy = py(l.vals[hoverIdx]);
+          ctx.beginPath();
+          ctx.arc(hx, hy, 3, 0, Math.PI * 2);
+          ctx.fillStyle = cssVar('--card');
+          ctx.fill();
+          ctx.strokeStyle = l.color;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        });
+      }
+
+      this.geo = { data, x0, x1, geoLines, hoverIdx };
+    }
+
+    onMove(e) {
+      if (!this.geo) return;
+      const r = this.canvas.getBoundingClientRect();
+      this.hover = e.clientX - r.left;
+      this.draw();
+      if (this.geo.hoverIdx == null) { hideTip(); return; }
+
+      const d = this.geo.data[this.geo.hoverIdx];
+      let rows = '';
+      this.geo.geoLines.forEach(l => {
+        rows += '<div class="tip-row"><span><i class="tip-dot" style="background:' + l.color + '"></i>' +
+          l.series.name + '</span><b>' + l.series.fmt(l.vals[this.geo.hoverIdx]) + '</b></div>';
+      });
+      tipEl.innerHTML = '<div class="tip-time">' + fmtClock(d.t) + '</div>' + rows;
+      tipEl.classList.add('show');
+
+      const tw = tipEl.offsetWidth;
+      const th = tipEl.offsetHeight;
+      let left = e.clientX + 14;
+      let top = e.clientY - th - 10;
+      if (left + tw > window.innerWidth - 10) left = e.clientX - tw - 14;
+      top = clamp(top, 10, window.innerHeight - th - 10);
+      tipEl.style.left = left + 'px';
+      tipEl.style.top = top + 'px';
+    }
+  }
+
+  const ovCharts = [];
+
+  function initOverviewCharts() {
+    ovCharts.push(new OvChart($('#ovCpuChart'), {
+      hist: 'cpu',
+      series: [{ key: 'v', colorVar: '--cpu', name: 'CPU 使用率', fmt: v => v.toFixed(1) + '%' }],
+      fixedTop: 100,
+      yLabel: v => Math.round(v) + '%',
+      fill: true
+    }));
+
+    ovCharts.push(new OvChart($('#ovMemChart'), {
+      hist: 'mem',
+      series: [{ key: 'used', colorVar: '--mem', name: '内存使用', fmt: v => v.toFixed(1) + ' GB' }],
+      fixedTop: 16,
+      yLabel: v => Math.round(v) + ' GB',
+      fill: true
+    }));
+
+    ovCharts.push(new OvChart($('#ovGpuChart'), {
+      series: GPUS.map((g, i) => ({
+        key: 'v',
+        colorVar: GPU_COLORS[i % GPU_COLORS.length],
+        name: g.name,
+        histIndex: i,
+        fmt: v => v.toFixed(1) + '%'
+      })),
+      fixedTop: 100,
+      yLabel: v => Math.round(v) + '%',
+      fill: false
+    }));
+
+    ovCharts.push(new OvChart($('#ovNetChart'), {
+      hist: 'net',
+      series: [
+        { key: 'down', colorVar: '--net-down', name: '下载', fmt: fmtRate },
+        { key: 'up', colorVar: '--net-up', name: '上传', fmt: fmtRate }
+      ],
+      minTop: 1,
+      steps: [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10],
+      yLabel: v => {
+        const r = Math.round(v);
+        return Math.abs(v - r) < 0.05 ? String(r) : v.toFixed(1);
+      },
+      fill: false
+    }));
+
+    ovCharts.push(new OvChart($('#ovDiskChart'), {
+      hist: 'disk',
+      series: [{ key: 'active', colorVar: '--disk', name: '活动时间', fmt: v => v.toFixed(0) + '%' }],
+      fixedTop: 100,
+      yLabel: v => Math.round(v) + '%',
+      fill: true
+    }));
+  }
+
+  function drawOverviewCharts() {
+    ovCharts.forEach(c => c.draw());
+  }
+
+  /* ---------- 逻辑处理器网格 ---------- */
+
+  const coreCells = [];
+
+  function buildCores() {
+    const grid = $('#coreGrid');
+    grid.innerHTML = '';
+    for (let i = 0; i < CORES; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'core-cell';
+      cell.title = '逻辑处理器 ' + i;
+      const label = document.createElement('span');
+      label.textContent = String(i);
+      const spark = document.createElement('div');
+      spark.className = 'core-spark';
+      const canvas = document.createElement('canvas');
+      spark.appendChild(canvas);
+      cell.appendChild(label);
+      cell.appendChild(spark);
+      grid.appendChild(cell);
+      coreCells.push({ cell, canvas, ctx: canvas.getContext('2d'), w: 0, h: 0 });
+    }
+  }
+
+  function resizeCores() {
+    const dpr = window.devicePixelRatio || 1;
+    coreCells.forEach((c, i) => {
+      const r = c.canvas.parentElement.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) return;
+      c.w = r.width;
+      c.h = r.height;
+      c.canvas.width = Math.round(r.width * dpr);
+      c.canvas.height = Math.round(r.height * dpr);
+      c.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawCoreCell(c, SYS_HIST.cores[i]);
+    });
+  }
+
+  function drawCoreCell(c, values) {
+    const ctx = c.ctx;
+    const W = c.w;
+    const H = c.h;
+    if (!W || !H) return;
+    ctx.clearRect(0, 0, W, H);
+    if (!values || values.length < 2) return;
+
+    const win = values.slice(-state.ovRange);
+    const usage = win[win.length - 1];
+    const color = usage >= 85 ? cssVar('--danger') : (usage >= 60 ? cssVar('--warn') : cssVar('--accent'));
+
+    const px = i => (i * W) / (win.length - 1);
+    const py = v => H - (v / 100) * H;
+
+    ctx.beginPath();
+    ctx.moveTo(px(0), py(win[0]));
+    for (let i = 1; i < win.length; i++) ctx.lineTo(px(i), py(win[i]));
+    ctx.lineTo(px(win.length - 1), H);
+    ctx.lineTo(px(0), H);
+    ctx.closePath();
+    ctx.fillStyle = withAlpha(color, 0.06);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(px(0), py(win[0]));
+    for (let i = 1; i < win.length; i++) ctx.lineTo(px(i), py(win[i]));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  function drawCores() {
+    coreCells.forEach((c, i) => {
+      const values = SYS_HIST.cores[i];
+      drawCoreCell(c, values);
+      c.cell.title = '逻辑处理器 ' + i + ' · ' + values[values.length - 1].toFixed(0) + '%';
+    });
+  }
+
+  /* ---------- GPU 行 ---------- */
+
+  const gpuRows = [];
+
+  function buildGpuRows() {
+    const host = $('#gpuRows');
+    host.innerHTML = '';
+    gpuRows.length = 0;
+    $('#gpuHint').textContent = GPUS.length + ' 个适配器';
+
+    GPUS.forEach((g, i) => {
+      const color = 'var(' + GPU_COLORS[i % GPU_COLORS.length] + ')';
+      const row = document.createElement('div');
+      row.className = 'gpu-row';
+      row.innerHTML =
+        '<div class="gpu-head">' +
+          '<i class="gpu-dot" style="background:' + color + '"></i>' +
+          '<span class="gpu-name">GPU ' + i + ' · ' + g.name + '</span>' +
+          '<span class="gpu-util" data-k="util" style="color:' + color + '">—</span>' +
+        '</div>' +
+        '<div class="gpu-sub">' +
+          '<span>显存</span>' +
+          '<div class="gpu-bar"><i data-k="dedbar" style="background:' + color + '"></i></div>' +
+          '<em data-k="dedtxt">—</em>' +
+        '</div>' +
+        '<div class="gpu-foot" data-k="foot">—</div>';
+      host.appendChild(row);
+      gpuRows.push(row);
+    });
+  }
+
+  function updateGpuRows() {
+    const s = SYS_STATE;
+    const cells = gpuRows.map(row => ({
+      util: row.querySelector('[data-k="util"]'),
+      dedbar: row.querySelector('[data-k="dedbar"]'),
+      dedtxt: row.querySelector('[data-k="dedtxt"]'),
+      foot: row.querySelector('[data-k="foot"]')
+    }));
+
+    SYS_STATE.gpus.forEach((g, i) => {
+      const c = cells[i];
+      const def = GPUS[i];
+      c.util.textContent = g.v.toFixed(0) + '%';
+      c.dedbar.style.width = (g.ded / def.vram * 100).toFixed(1) + '%';
+      c.dedtxt.textContent = g.ded.toFixed(1) + ' / ' + def.vram.toFixed(1) + ' GB';
+      c.foot.innerHTML = '温度 <em>' + g.temp.toFixed(0) + ' °C</em> · 共享 <em>' +
+        g.shr.toFixed(1) + ' GB</em> · 3D引擎 <em>' + (g.v * 0.72).toFixed(0) + '%</em>';
+    });
+  }
+
+  /* ---------- 上区数值刷新 ---------- */
+
+  function updateOverviewDom() {
+    const s = SYS_STATE;
+
+    $('#ovCpuVal').textContent = s.cpu.toFixed(1);
+    $('#ovCpuSpeed').textContent = (2.3 + s.cpu / 100 * 1.9).toFixed(2) + ' GHz';
+    $('#ovCpuKernel').textContent = s.kernel.toFixed(1) + '%';
+
+    const used = s.memUsed;
+    const mod = s.memMod;
+    const std = s.memStd;
+    const free = Math.max(0.1, TOTAL_MEM - used - mod - std);
+
+    $('#ovMemVal').textContent = Math.round(used / TOTAL_MEM * 100);
+    $('#ovMemUsed').textContent = used.toFixed(1);
+    $('#ovMemCommit').textContent = (used + mod + 3.1).toFixed(1) + ' / 18.0 GB';
+    $('#memRatio').textContent = used.toFixed(1) + ' / ' + TOTAL_MEM + ' GB';
+    $('#memUsedTxt').textContent = used.toFixed(1) + ' GB';
+    $('#memModTxt').textContent = mod.toFixed(1) + ' GB';
+    $('#memStdTxt').textContent = std.toFixed(1) + ' GB';
+    $('#memFreeTxt').textContent = free.toFixed(1) + ' GB';
+
+    const bar = $('#memBar').children;
+    bar[0].style.width = (used / TOTAL_MEM * 100).toFixed(1) + '%';
+    bar[1].style.width = (mod / TOTAL_MEM * 100).toFixed(1) + '%';
+    bar[2].style.width = (std / TOTAL_MEM * 100).toFixed(1) + '%';
+    bar[3].style.width = (free / TOTAL_MEM * 100).toFixed(1) + '%';
+
+    updateGpuRows();
+
+    $('#ovNetDown').textContent = fmtRateVal(s.netDown);
+    $('#ovNetUp').textContent = fmtRateVal(s.netUp);
+
+    $('#ovDiskVal').textContent = s.diskActive.toFixed(0);
+    $('#diskRead').textContent = fmtRate(s.diskRead);
+    $('#diskWrite').textContent = fmtRate(s.diskWrite);
+
+    const gpuSummary = s.gpus.map(g => 'GPU <em>' + g.v.toFixed(0) + '%</em>').join(' · ');
+    $('#ovMini').innerHTML =
+      'CPU <em>' + s.cpu.toFixed(0) + '%</em> · 内存 <em>' + Math.round(used / TOTAL_MEM * 100) + '%</em> · ' +
+      gpuSummary + ' · 网络 <em>↓' + fmtRateVal(s.netDown) + '</em> · 磁盘 <em>' + s.diskActive.toFixed(0) + '%</em>';
+  }
+
+  /* ================= 下区：进程监视（沿用原交互） ================= */
+
+  const DEFS = [
+    { name: 'chrome.exe', title: 'Google Chrome', pid: 12844, cpu: 11.6, mem: 1862, th: 42, hd: 1284, up: 2.36, icon: 'C', prio: '标准', path: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe' },
+    { name: 'Code.exe', title: 'Visual Studio Code', pid: 22136, cpu: 5.8, mem: 1240, th: 31, hd: 1642, up: 5.18, icon: 'V', prio: '标准', path: 'C:\\Users\\Qingyu\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe' },
+    { name: 'msedge.exe', title: 'Microsoft Edge', pid: 9032, cpu: 2.4, mem: 724, th: 28, hd: 880, up: 1.12, icon: 'E', prio: '标准', path: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe' },
+    { name: 'explorer.exe', title: 'Windows 资源管理器', pid: 6120, cpu: 0.9, mem: 214, th: 63, hd: 2210, up: 9.4, icon: '资', prio: '标准', path: 'C:\\Windows\\explorer.exe' },
+    { name: 'WeChat.exe', title: '微信', pid: 15480, cpu: 1.4, mem: 642, th: 46, hd: 1180, up: 4.72, icon: '微', prio: '标准', path: 'C:\\Program Files\\Tencent\\WeChat\\WeChat.exe' },
+    { name: 'QQ.exe', title: 'QQ', pid: 7364, cpu: 0.6, mem: 384, th: 24, hd: 620, up: 4.7, icon: 'Q', prio: '标准', path: 'C:\\Program Files\\Tencent\\QQNT\\QQ.exe' },
+    { name: 'Spotify.exe', title: 'Spotify', pid: 18820, cpu: 1.7, mem: 426, th: 36, hd: 1020, up: 3.28, icon: 'S', prio: '标准', path: 'C:\\Users\\Qingyu\\AppData\\Roaming\\Spotify\\Spotify.exe' },
+    { name: 'Discord.exe', title: 'Discord', pid: 16412, cpu: 2.8, mem: 568, th: 33, hd: 940, up: 6.05, icon: 'D', prio: '标准', path: 'C:\\Users\\Qingyu\\AppData\\Local\\Discord\\app-1.0\\Discord.exe' },
+    { name: 'steam.exe', title: 'Steam', pid: 8420, cpu: 0.9, mem: 486, th: 48, hd: 1120, up: 7.4, icon: 'S', prio: '标准', path: 'C:\\Program Files (x86)\\Steam\\steam.exe' },
+    { name: 'Teams.exe', title: 'Microsoft Teams', pid: 11024, cpu: 2.4, mem: 886, th: 52, hd: 1640, up: 2.02, icon: 'T', prio: '标准', path: 'C:\\Users\\Qingyu\\AppData\\Local\\Microsoft\\Teams\\current\\Teams.exe' },
+    { name: 'OneDrive.exe', title: 'Microsoft OneDrive', pid: 5028, cpu: 0.4, mem: 182, th: 22, hd: 540, up: 8.9, icon: 'O', prio: '低', path: 'C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe' },
+    { name: 'idea64.exe', title: 'IntelliJ IDEA', pid: 19240, cpu: 4.2, mem: 1584, th: 78, hd: 2480, up: 1.48, icon: 'I', prio: '标准', path: 'C:\\Program Files\\JetBrains\\IntelliJ IDEA\\bin\\idea64.exe' },
+    { name: 'bash.exe', title: 'Git Bash', pid: 20884, cpu: 0.2, mem: 58, th: 4, hd: 210, up: 0.62, icon: '$', prio: '标准', path: 'C:\\Program Files\\Git\\bin\\bash.exe' },
+    { name: 'dwm.exe', title: '桌面窗口管理器', pid: 1188, cpu: 1.6, mem: 262, th: 19, hd: 720, up: 31.5, icon: 'D', prio: '高', path: 'C:\\Windows\\System32\\dwm.exe', user: 'Window Manager' },
+    { name: 'System', title: 'NT Kernel & System', pid: 4, cpu: 0.2, mem: 124, th: 168, hd: 4680, up: 73.2, icon: '系', prio: '高', path: 'C:\\Windows\\System32\\ntoskrnl.exe', user: 'SYSTEM' },
+    { name: 'svchost.exe', title: '服务主机（本地系统）', pid: 3276, cpu: 0.3, mem: 96, th: 12, hd: 380, up: 73.2, icon: '服', prio: '标准', path: 'C:\\Windows\\System32\\svchost.exe', user: 'SYSTEM' },
+    { name: 'svchost.exe', title: '服务主机（网络服务）', pid: 4488, cpu: 0.2, mem: 72, th: 9, hd: 302, up: 73.2, icon: '服', prio: '标准', path: 'C:\\Windows\\System32\\svchost.exe', user: 'NETWORK SERVICE' },
+    { name: 'svchost.exe', title: '服务主机（本地服务）', pid: 5820, cpu: 0.1, mem: 58, th: 8, hd: 268, up: 73.2, icon: '服', prio: '标准', path: 'C:\\Windows\\System32\\svchost.exe', user: 'LOCAL SERVICE' },
+    { name: 'RuntimeBroker.exe', title: '运行时代理', pid: 12904, cpu: 0.1, mem: 46, th: 6, hd: 210, up: 9.1, icon: 'R', prio: '低', path: 'C:\\Windows\\System32\\RuntimeBroker.exe' },
+    { name: 'SearchHost.exe', title: 'Windows 搜索', pid: 8876, cpu: 0.4, mem: 122, th: 14, hd: 460, up: 9.4, icon: '搜', prio: '低', path: 'C:\\Windows\\SystemApps\\SearchHost.exe' },
+    { name: 'NVIDIA Overlay.exe', title: 'NVIDIA GeForce Overlay', pid: 14672, cpu: 0.7, mem: 312, th: 21, hd: 680, up: 6.8, icon: 'N', prio: '标准', path: 'C:\\Program Files\\NVIDIA Corporation\\NVIDIA GeForce Experience\\NVIDIA Overlay.exe' },
+    { name: 'MsMpEng.exe', title: 'Antimalware Service Executable', pid: 3980, cpu: 1.1, mem: 292, th: 34, hd: 820, up: 73.2, icon: '安', prio: '标准', path: 'C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\MsMpEng.exe', user: 'SYSTEM' },
+    { name: 'audiodg.exe', title: 'Windows 音频设备图形隔离', pid: 4212, cpu: 0.2, mem: 62, th: 11, hd: 290, up: 31.2, icon: '音', prio: '高', path: 'C:\\Windows\\System32\\audiodg.exe', user: 'LOCAL SERVICE' }
+  ];
+
+  state.selectedPid = DEFS[0].pid;
+
+  const lastPoint = p => p.sim.hist[p.sim.hist.length - 1];
+  const selected = () => state.processes.find(p => p.pid === state.selectedPid) || null;
+  const byPid = pid => state.processes.find(p => p.pid === pid) || null;
+
+  function makeSim(p, now) {
+    const rnd = mulberry32((p.pid * 2654435) >>> 0);
+    let cpu = p.cpu * (0.85 + rnd() * 0.3);
+    let ws = p.mem * (0.94 + rnd() * 0.12);
+    let th = p.th;
+    let hd = p.hd;
+    const hist = [];
+
+    for (let i = 899; i >= 0; i--) {
+      cpu += (rnd() - 0.5) * Math.max(0.15, p.cpu) * 0.28;
+      cpu += (p.cpu - cpu) * 0.07;
+      if (rnd() < 0.015) cpu += p.cpu * (0.35 + rnd() * 0.5);
+      cpu = clamp(cpu, 0.03, Math.min(99, p.cpu * 3.5 + 5));
+
+      ws += (rnd() - 0.5) * p.mem * 0.006 + (p.mem - ws) * 0.008;
+      if (rnd() < 0.003) ws += p.mem * (0.02 + rnd() * 0.03);
+      ws = clamp(ws, p.mem * 0.5, p.mem * 1.5);
+
+      if (rnd() < 0.12) th = clamp(th + (rnd() < 0.5 ? -1 : 1), 1, 300);
+      if (rnd() < 0.5) hd = Math.max(10, hd + Math.round((rnd() - 0.5) * 6));
+
+      hist.push({ t: now - i * 1000, cpu, ws, pb: ws * (0.55 + rnd() * 0.15), th, hd });
+    }
+
+    return { hist, startedAt: now - p.up * 3600000, priority: p.prio };
+  }
+
+  function stepSim(p, now) {
+    const s = p.sim;
+    const last = s.hist[s.hist.length - 1];
+
+    let cpu = last.cpu + (Math.random() - 0.5) * Math.max(0.12, p.cpu) * 0.32 + (p.cpu - last.cpu) * 0.06;
+    if (Math.random() < 0.015) cpu += p.cpu * (0.3 + Math.random() * 0.5);
+    cpu = clamp(cpu, 0.02, Math.min(99, p.cpu * 4 + 8));
+
+    let ws = last.ws + (Math.random() - 0.5) * p.mem * 0.005 + (p.mem - last.ws) * 0.01;
+    if (Math.random() < 0.004) ws += p.mem * (0.02 + Math.random() * 0.03);
+    ws = clamp(ws, p.mem * 0.5, p.mem * 1.5);
+
+    let th = last.th;
+    let hd = last.hd;
+    if (Math.random() < 0.15) th = clamp(th + (Math.random() < 0.5 ? -1 : 1), 1, 300);
+    if (Math.random() < 0.6) hd = Math.max(10, hd + Math.round((Math.random() - 0.5) * 6));
+
+    s.hist.push({ t: now, cpu, ws, pb: ws * (0.55 + Math.random() * 0.15), th, hd });
+    if (s.hist.length > 900) s.hist.shift();
+  }
+
+  /* ---------- 下区时序图 ---------- */
+
+  class TimeChart {
+    constructor(canvas, opts) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.wrap = canvas.parentElement;
+      this.opts = opts;
+      this.hover = null;
+      this.geo = null;
+      this.w = 0;
+      this.h = 0;
+      new ResizeObserver(() => this.resize()).observe(this.wrap);
+      canvas.addEventListener('pointermove', e => this.onMove(e));
+      canvas.addEventListener('pointerleave', () => {
+        this.hover = null;
+        hideTip();
+        this.draw();
+      });
+      this.resize();
+    }
+
+    resize() {
+      const r = this.wrap.getBoundingClientRect();
+      if (r.width < 10 || r.height < 10) return;
+      const dpr = window.devicePixelRatio || 1;
+      this.w = r.width;
+      this.h = r.height;
+      this.canvas.width = Math.round(r.width * dpr);
+      this.canvas.height = Math.round(r.height * dpr);
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.draw();
+    }
+
+    draw() {
+      const ctx = this.ctx;
+      const W = this.w;
+      const H = this.h;
+      const p = selected();
+      if (!W || !H || !p) return;
+
+      ctx.clearRect(0, 0, W, H);
+      const data = p.sim.hist.slice(-state.range);
+      if (data.length < 2) return;
+
+      const padL = 44, padR = 12, padT = 8, padB = 16;
+      const x0 = padL, x1 = W - padR, y0 = padT, y1 = H - padB;
+      if (x1 <= x0 || y1 <= y0) return;
+
+      const vals = data.map(d => d[this.opts.key]);
+      let peak = 0;
+      for (const v of vals) if (v > peak) peak = v;
+      const need = Math.max(peak * 1.12, this.opts.minTop);
+      const step = niceStep(need / 4, this.opts.steps);
+      const top = step * 4;
+
+      const color = cssVar(this.opts.colorVar);
+      const muted = cssVar('--text-3');
+      const grid = cssVar('--grid');
+
+      ctx.font = '10px "Segoe UI", "Microsoft YaHei UI", sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'right';
+      ctx.lineWidth = 1;
+
+      for (let i = 0; i <= 4; i++) {
+        const y = y1 - (i / 4) * (y1 - y0);
+        ctx.strokeStyle = grid;
+        ctx.beginPath();
+        ctx.moveTo(x0, Math.round(y) + 0.5);
+        ctx.lineTo(x1, Math.round(y) + 0.5);
+        ctx.stroke();
+        ctx.fillStyle = muted;
+        ctx.fillText(this.opts.yLabel(top * i / 4, top), x0 - 7, y);
+      }
+
+      ctx.textBaseline = 'top';
+      for (let k = 0; k < 5; k++) {
+        const idx = Math.round((k * (data.length - 1)) / 4);
+        const x = x0 + (k * (x1 - x0)) / 4;
+        ctx.textAlign = k === 0 ? 'left' : (k === 4 ? 'right' : 'center');
+        ctx.fillStyle = muted;
+        ctx.fillText(fmtClock(data[idx].t, state.range > 300), x, y1 + 5);
+      }
+
+      const px = i => x0 + (i * (x1 - x0)) / (data.length - 1);
+      const py = v => y1 - (v / top) * (y1 - y0);
+
+      ctx.beginPath();
+      ctx.moveTo(px(0), py(vals[0]));
+      for (let i = 1; i < vals.length; i++) ctx.lineTo(px(i), py(vals[i]));
+      ctx.lineTo(px(vals.length - 1), y1);
+      ctx.lineTo(px(0), y1);
+      ctx.closePath();
+      ctx.fillStyle = withAlpha(color, 0.06);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(px(0), py(vals[0]));
+      for (let i = 1; i < vals.length; i++) ctx.lineTo(px(i), py(vals[i]));
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      const lastX = px(vals.length - 1);
+      const lastY = py(vals[vals.length - 1]);
+      ctx.beginPath();
+      ctx.arc(lastX, lastY, 2.4, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+
+      let hoverIdx = null;
+      if (this.hover != null) {
+        const rel = clamp((this.hover - x0) / (x1 - x0), 0, 1);
+        hoverIdx = Math.round(rel * (data.length - 1));
+        const hx = px(hoverIdx);
+        const hy = py(vals[hoverIdx]);
+
+        ctx.strokeStyle = cssVar('--border-strong');
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(hx, y0);
+        ctx.lineTo(hx, y1);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.beginPath();
+        ctx.arc(hx, hy, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = cssVar('--card');
+        ctx.fill();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      this.geo = { data, vals, x0, x1, color, hoverIdx };
+    }
+
+    onMove(e) {
+      if (!this.geo) return;
+      const r = this.canvas.getBoundingClientRect();
+      this.hover = e.clientX - r.left;
+      this.draw();
+      if (this.geo.hoverIdx == null) { hideTip(); return; }
+
+      const d = this.geo.data[this.geo.hoverIdx];
+      const v = this.geo.vals[this.geo.hoverIdx];
+      tipEl.innerHTML =
+        '<div class="tip-time">' + fmtClock(d.t) + '</div>' +
+        '<div class="tip-row"><span>' + this.opts.label + '</span><b>' + this.opts.tip(v) + '</b></div>';
+      tipEl.classList.add('show');
+
+      const tw = tipEl.offsetWidth;
+      const th = tipEl.offsetHeight;
+      let left = e.clientX + 14;
+      let top = e.clientY - th - 10;
+      if (left + tw > window.innerWidth - 10) left = e.clientX - tw - 14;
+      top = clamp(top, 10, window.innerHeight - th - 10);
+      tipEl.style.left = left + 'px';
+      tipEl.style.top = top + 'px';
+    }
+  }
+
+  const lowerCharts = [];
+
+  function initLowerCharts() {
+    lowerCharts.push(new TimeChart($('#cpuChart'), {
+      key: 'cpu',
+      label: 'CPU 使用率',
+      colorVar: '--cpu',
+      tip: v => v.toFixed(1) + '%',
+      minTop: 2,
+      steps: [0.25, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10],
+      yLabel: v => (Number.isInteger(v) ? String(v) : v.toFixed(1)) + '%'
+    }));
+
+    lowerCharts.push(new TimeChart($('#memChart'), {
+      key: 'ws',
+      label: '内存（私有工作集）',
+      colorVar: '--mem',
+      tip: fmtMem,
+      minTop: 200,
+      steps: [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10],
+      yLabel: (v, top) => top >= 1024 ? (Math.ceil(v / 102.4) / 10).toFixed(1) + ' GB' : Math.round(v) + ' MB'
+    }));
+  }
+
+  function drawLowerCharts() {
+    lowerCharts.forEach(c => c.draw());
+  }
+
+  /* ---------- 进程列表 ---------- */
+
+  const listEl = $('#procList');
+
+  function visibleProcesses() {
+    const q = state.query.trim().toLowerCase();
+    return state.processes
+      .filter(p => !q || (p.name + ' ' + p.title + ' ' + p.pid + ' ' + p.path).toLowerCase().includes(q))
+      .sort((a, b) => {
+        if (state.sort === 'name') return a.name.localeCompare(b.name);
+        const av = state.sort === 'mem' ? lastPoint(a).ws : lastPoint(a).cpu;
+        const bv = state.sort === 'mem' ? lastPoint(b).ws : lastPoint(b).cpu;
+        return bv - av;
+      });
+  }
+
+  function rowHTML(p) {
+    const lp = lastPoint(p);
+    return '<button class="proc-row' + (p.pid === state.selectedPid ? ' selected' : '') + '" data-pid="' + p.pid + '" role="option" aria-selected="' + (p.pid === state.selectedPid) + '" title="' + p.path + '">' +
+      '<span class="p-icon">' + p.icon + '</span>' +
+      '<span class="p-main"><span class="p-name">' + p.name + '</span><span class="p-sub">' + p.title + ' · ' + p.pid + '</span></span>' +
+      '<span class="p-metrics"><span class="p-cpu">' + lp.cpu.toFixed(1) + '%</span><span class="p-mem">' + fmtMem(lp.ws) + '</span></span>' +
+      '</button>';
+  }
+
+  function renderSort() {
+    $$('#sortGroup .sort').forEach(btn => {
+      const key = btn.dataset.sort;
+      const active = key === state.sort;
+      btn.classList.toggle('active', active);
+      const label = key === 'cpu' ? 'CPU' : (key === 'mem' ? '内存' : '名称');
+      btn.textContent = label + (active ? (key === 'name' ? ' ↑' : ' ↓') : '');
+    });
+  }
+
+  function renderList() {
+    const list = visibleProcesses();
+    if (!list.length) {
+      listEl.innerHTML = '<div class="empty"><b>没有匹配的进程</b>请换一个名称或 PID 试试</div>';
+    } else {
+      listEl.innerHTML = list.map(rowHTML).join('');
+    }
+    $('#procCount').textContent = list.length + ' 个';
+    $('#procCount2').textContent = '共 ' + state.processes.length + ' 个进程';
+    $('#sideCount').textContent = '共 ' + state.processes.length + ' 个进程';
+  }
+
+  function updateListValues() {
+    listEl.querySelectorAll('.proc-row').forEach(row => {
+      const p = byPid(Number(row.dataset.pid));
+      if (!p) return;
+      const lp = lastPoint(p);
+      row.querySelector('.p-cpu').textContent = lp.cpu.toFixed(1) + '%';
+      row.querySelector('.p-mem').textContent = fmtMem(lp.ws);
+    });
+  }
+
+  function updateSelectionStyles() {
+    listEl.querySelectorAll('.proc-row').forEach(row => {
+      const on = Number(row.dataset.pid) === state.selectedPid;
+      row.classList.toggle('selected', on);
+      row.setAttribute('aria-selected', String(on));
+    });
+  }
+
+  function renderHero(p) {
+    if (!p) return;
+    $('#heroIcon').textContent = p.icon;
+    $('#heroName').textContent = p.name;
+    $('#heroMeta').textContent = 'PID ' + p.pid + ' · ' + p.title + ' · 用户 ' + (p.user || 'Qingyu');
+    $('#statusPid').textContent = 'PID ' + p.pid;
+    document.title = p.name + ' · 资源监视器';
+  }
+
+  function updateInfo() {
+    const p = selected();
+    if (!p) return;
+    const s = p.sim;
+    $('#infoStart').textContent = fmtClock(s.startedAt, true);
+    $('#infoUptime').textContent = fmtDuration(Date.now() - s.startedAt);
+    $('#infoPrio').textContent = s.priority;
+    $('#infoUser').textContent = p.user || 'Qingyu';
+    const pathEl = $('#infoPath');
+    pathEl.textContent = p.path;
+    pathEl.title = p.path;
+  }
+
+  function updateCards() {
+    const p = selected();
+    if (!p) return;
+    const h = p.sim.hist;
+    const win = h.slice(-state.range);
+    const cur = win[win.length - 1];
+
+    let cpuPeak = 0, cpuSum = 0, memPeak = 0, thMin = Infinity, thMax = 0, hdMin = Infinity, hdMax = 0;
+    for (const d of win) {
+      if (d.cpu > cpuPeak) cpuPeak = d.cpu;
+      cpuSum += d.cpu;
+      if (d.ws > memPeak) memPeak = d.ws;
+      if (d.th < thMin) thMin = d.th;
+      if (d.th > thMax) thMax = d.th;
+      if (d.hd < hdMin) hdMin = d.hd;
+      if (d.hd > hdMax) hdMax = d.hd;
+    }
+
+    $('#cpuVal').textContent = cur.cpu.toFixed(1);
+    $('#cpuPeak').textContent = cpuPeak.toFixed(1) + '%';
+    $('#cpuAvg').textContent = (cpuSum / win.length).toFixed(1) + '%';
+
+    $('#memVal').textContent = cur.ws >= 1024 ? (cur.ws / 1024).toFixed(2) : String(Math.round(cur.ws));
+    $('#memUnit').textContent = cur.ws >= 1024 ? 'GB' : 'MB';
+    $('#memPriv').textContent = fmtMem(cur.pb);
+    $('#memPeak').textContent = fmtMem(memPeak);
+
+    $('#threadsVal').textContent = cur.th;
+    $('#threadsRange').textContent = thMin === thMax ? String(thMin) : thMin + ' – ' + thMax;
+    $('#handlesVal').textContent = fmtInt(cur.hd);
+    $('#handlesRange').textContent = hdMin === hdMax ? fmtInt(hdMin) : fmtInt(hdMin) + ' – ' + fmtInt(hdMax);
+  }
+
+  function updateChartStats() {
+    const p = selected();
+    if (!p) return;
+    const win = p.sim.hist.slice(-state.range);
+    const cur = win[win.length - 1];
+    let sum = 0, peak = 0;
+    for (const d of win) {
+      sum += d.cpu;
+      if (d.cpu > peak) peak = d.cpu;
+    }
+    $('#cpuStats').innerHTML = '当前 <b>' + cur.cpu.toFixed(1) + '%</b> · 均值 <b>' + (sum / win.length).toFixed(1) + '%</b> · 峰值 <b>' + peak.toFixed(1) + '%</b>';
+    $('#memStats').innerHTML = '当前 <b>' + fmtMem(cur.ws) + '</b> · 提交 <b>' + fmtMem(cur.pb) + '</b>';
+  }
+
+  function selectProcess(pid) {
+    if (!byPid(pid)) return;
+    state.selectedPid = pid;
+    hideTip();
+    renderHero(selected());
+    updateSelectionStyles();
+    updateCards();
+    updateChartStats();
+    updateInfo();
+    updateProcHead();
+    drawLowerCharts();
+  }
+
+  function updateProcHead() {
+    const p = selected();
+    if (!p) {
+      $('#procMini').textContent = '未选择进程';
+      return;
+    }
+    const cur = lastPoint(p);
+    $('#procMini').innerHTML = '<em>' + p.name + '</em> · PID ' + p.pid +
+      ' · CPU <em>' + cur.cpu.toFixed(1) + '%</em> · <em>' + fmtMem(cur.ws) + '</em>';
+  }
+
+  /* ---------- 暂停 / 时间窗 / 状态栏 ---------- */
+
+  let statusOverride = '';
+  let statusTimer = 0;
+
+  function updateStatus() {
+    $('#statusText').textContent = statusOverride || (state.paused ? '采样已暂停' : '采样中 · 每 1.0 秒');
+    $('#sideLive').textContent = state.paused ? '采样已暂停' : '每 1 秒刷新';
+  }
+
+  function flashStatus(text) {
+    statusOverride = text;
+    updateStatus();
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(() => {
+      statusOverride = '';
+      updateStatus();
+    }, 3000);
+  }
+
+  function setPaused(v) {
+    state.paused = v;
+    document.body.classList.toggle('paused', v);
+    $('#pauseLabel').textContent = v ? '继续采样' : '暂停采样';
+    updateStatus();
+  }
+
+  $('#pauseBtn').addEventListener('click', () => setPaused(!state.paused));
+
+  $$('#rangeGroup button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.range = Number(btn.dataset.range);
+      $$('#rangeGroup button').forEach(b => b.classList.toggle('active', b === btn));
+      hideTip();
+      updateCards();
+      updateChartStats();
+      drawLowerCharts();
+    });
+  });
+
+  $$('#ovRange button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.ovRange = Number(btn.dataset.range);
+      $$('#ovRange button').forEach(b => b.classList.toggle('active', b === btn));
+      hideTip();
+      drawOverviewCharts();
+      drawCores();
+    });
+  });
+
+  /* ---------- 主题（原型验证浅/深两套变量） ---------- */
+
+  $('#themeBtn').addEventListener('click', () => {
+    const dark = document.documentElement.dataset.theme !== 'dark';
+    if (dark) document.documentElement.dataset.theme = 'dark';
+    else delete document.documentElement.dataset.theme;
+    hideTip();
+    requestAnimationFrame(() => {
+      drawOverviewCharts();
+      drawCores();
+      drawLowerCharts();
+    });
+  });
+
+  /* ---------- 列表事件 ---------- */
+
+  listEl.addEventListener('click', e => {
+    const row = e.target.closest('.proc-row');
+    if (row) selectProcess(Number(row.dataset.pid));
+  });
+
+  const searchInput = $('#searchInput');
+
+  searchInput.addEventListener('input', () => {
+    state.query = searchInput.value;
+    renderList();
+    updateSelectionStyles();
+  });
+
+  $$('#sortGroup .sort').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.sort = btn.dataset.sort;
+      renderSort();
+      renderList();
+    });
+  });
+
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      searchInput.focus();
+      searchInput.select();
+      return;
+    }
+    if (e.key === 'Escape') {
+      if ($('#killOverlay').classList.contains('open')) {
+        closeKill();
+      } else if (searchInput.value) {
+        searchInput.value = '';
+        state.query = '';
+        renderList();
+      }
+    }
+  });
+
+  /* ---------- 结束进程 ---------- */
+
+  function openKill() {
+    const p = selected();
+    if (!p) return;
+    state.pendingKill = p.pid;
+    $('#killName').textContent = p.name;
+    $('#killPid').textContent = 'PID ' + p.pid;
+    $('#killOverlay').classList.add('open');
+    setTimeout(() => $('#confirmKill').focus(), 40);
+  }
+
+  function closeKill() {
+    state.pendingKill = null;
+    $('#killOverlay').classList.remove('open');
+    $('#killBtn').focus();
+  }
+
+  $('#killBtn').addEventListener('click', openKill);
+  $('#cancelKill').addEventListener('click', closeKill);
+  $('#killOverlay').addEventListener('click', e => {
+    if (e.target === $('#killOverlay')) closeKill();
+  });
+
+  $('#confirmKill').addEventListener('click', () => {
+    const pid = state.pendingKill;
+    const p = byPid(pid);
+    if (!p) { closeKill(); return; }
+
+    state.processes = state.processes.filter(x => x.pid !== pid);
+    state.pendingKill = null;
+    $('#killOverlay').classList.remove('open');
+
+    if (state.selectedPid === pid) {
+      const next = visibleProcesses()[0] || state.processes[0];
+      if (next) selectProcess(next.pid);
+    }
+    renderList();
+    updateSelectionStyles();
+    flashStatus('已结束 ' + p.name + '（模拟）');
+  });
+
+  /* ---------- 折叠 / 展开 ---------- */
+
+  function refreshAfterLayout() {
+    hideTip();
+    requestAnimationFrame(() => {
+      drawOverviewCharts();
+      drawCores();
+      drawLowerCharts();
+      resizeCores();
+    });
+  }
+
+  function toggleOverview() {
+    const collapsed = document.body.classList.toggle('ov-collapsed');
+    $('#ovToggle').title = collapsed ? '展开系统概览' : '折叠系统概览';
+    refreshAfterLayout();
+  }
+
+  function toggleProcess() {
+    const collapsed = document.body.classList.toggle('proc-collapsed');
+    $('#procToggle').title = collapsed ? '展开进程监视' : '折叠进程监视';
+    refreshAfterLayout();
+  }
+
+  $('#ovToggle').addEventListener('click', toggleOverview);
+  $('#procToggle').addEventListener('click', toggleProcess);
+
+  /* ---------- 上下分栏拖动 ---------- */
+
+  (function initSplitter() {
+    const splitter = $('#splitter');
+    const overview = $('.overview');
+    const workspace = $('.workspace');
+    let drag = null;
+
+    function setHeight(h) {
+      const wh = workspace.getBoundingClientRect().height;
+      const nh = clamp(h, 300, Math.max(300, wh - 560));
+      overview.style.height = nh + 'px';
+    }
+
+    splitter.addEventListener('pointerdown', e => {
+      drag = { y: e.clientY, h: overview.getBoundingClientRect().height };
+      splitter.setPointerCapture(e.pointerId);
+      document.body.classList.add('resizing');
+      hideTip();
+      e.preventDefault();
+    });
+
+    splitter.addEventListener('pointermove', e => {
+      if (!drag) return;
+      setHeight(drag.h + (e.clientY - drag.y));
+    });
+
+    splitter.addEventListener('pointerup', () => {
+      drag = null;
+      document.body.classList.remove('resizing');
+      refreshAfterLayout();
+    });
+
+    splitter.addEventListener('pointercancel', () => {
+      drag = null;
+      document.body.classList.remove('resizing');
+    });
+
+    splitter.addEventListener('dblclick', () => {
+      overview.style.height = '39%';
+      refreshAfterLayout();
+    });
+  })();
+
+  /* ---------- 采样循环 ---------- */
+
+  function tick() {
+    if (state.paused) return;
+    const now = Date.now();
+
+    sysAdvance(Math.random);
+    sysPush(now);
+    updateOverviewDom();
+    drawOverviewCharts();
+    drawCores();
+
+    for (const p of state.processes) stepSim(p, now);
+    updateListValues();
+
+    state.tickCount++;
+    if (state.tickCount % 3 === 0 && state.sort !== 'name') {
+      const st = listEl.scrollTop;
+      renderList();
+      updateSelectionStyles();
+      listEl.scrollTop = st;
+    }
+
+    updateCards();
+    updateChartStats();
+    updateInfo();
+    updateProcHead();
+    drawLowerCharts();
+  }
+
+  /* ---------- 初始化 ---------- */
+
+  if (location.hash.toLowerCase().indexOf('dark') >= 0) {
+    document.documentElement.dataset.theme = 'dark';
+  }
+  const hash = location.hash.toLowerCase();
+  if (hash.indexOf('collapse-ov') >= 0) document.body.classList.add('ov-collapsed');
+  if (hash.indexOf('collapse-proc') >= 0) document.body.classList.add('proc-collapsed');
+
+  const now = Date.now();
+  state.processes = DEFS.map(def => Object.assign({}, def, { sim: makeSim(def, now) }));
+
+  initOverviewCharts();
+  buildCores();
+  buildGpuRows();
+  initLowerCharts();
+  renderSort();
+  renderList();
+  selectProcess(state.selectedPid);
+  setPaused(false);
+  updateOverviewDom();
+  drawOverviewCharts();
+  drawCores();
+
+  const ovGrid = $('.ov-grid');
+  let resizeRaf = 0;
+  new ResizeObserver(() => {
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(() => {
+      resizeCores();
+    });
+  }).observe(ovGrid);
+
+  window.addEventListener('resize', hideTip);
+  setInterval(tick, 1000);
+  requestAnimationFrame(() => {
+    drawOverviewCharts();
+    drawLowerCharts();
+    resizeCores();
+  });
+})();
+</script>
+</body>
+</html>

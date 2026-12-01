@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ProcessResourceMonitor.Core/ProcessResourceMonitor.Core.csproj" />
+    <Project Path="src/ProcessResourceMonitor/ProcessResourceMonitor.csproj" />
+  </Folder>
+</Solution>
