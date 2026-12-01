@@ -470,11 +470,9 @@ public partial class MainWindow : Window
 
     private void SelectedRow_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(ProcessRowViewModel.Icon)
-            && ReferenceEquals(sender, _selected))
-        {
-            SetHeroAvatar(_selected.Icon);
-        }
+        if (e.PropertyName != nameof(ProcessRowViewModel.Icon)) return;
+        if (sender is ProcessRowViewModel row && ReferenceEquals(row, _selected))
+            SetHeroAvatar(row.Icon);
     }
 
     private void UpdateHero(ProcessRowViewModel row)
