@@ -47,33 +47,16 @@ public sealed class ProcessRowViewModel : INotifyPropertyChanged
         IconText = string.IsNullOrEmpty(Name) ? "?" : Name[..1].ToUpperInvariant();
     }
 
-    /// <summary>异步加载文件图标；已有路径则直接走缓存，否则主动探测进程路径。</summary>
+    /// <summary>排入图标加载队列：已知路径直接加载，未知路径由队列串行探测。</summary>
     public void RequestIcon()
     {
         if (_iconRequested) return;
         _iconRequested = true;
 
         if (!string.IsNullOrEmpty(ExecutablePath))
-        {
-            var path = ExecutablePath;
-            ProcessIconProvider.RequestIcon(path, this);
-            return;
-        }
-
-        var pid = Pid;
-        _ = Task.Run(() =>
-        {
-            try
-            {
-                var path = ProcessDetailsProvider.GetExecutablePath(pid);
-                if (path is null) return;
-                ProcessIconProvider.RequestIcon(path, this);
-            }
-            catch
-            {
-                // 权限不足或进程已退出：保留首字母占位
-            }
-        });
+            ProcessIconProvider.RequestIcon(ExecutablePath, this);
+        else
+            ProcessIconProvider.RequestProbe(Pid, this);
     }
 
     internal void SetIcon(ImageSource icon)

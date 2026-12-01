@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Windows.Data;
 using ProcessResourceMonitor.Core.Models;
 using ProcessResourceMonitor.Models;
+using ProcessResourceMonitor.Services;
 
 namespace ProcessResourceMonitor.ViewModels;
 
@@ -79,7 +80,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         foreach (var id in removed)
         {
             if (_rows.Remove(id, out var row))
+            {
+                ProcessIconProvider.Forget(row);
                 Processes.Remove(row);
+            }
         }
 
         UpdateCounts();
@@ -91,7 +95,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public void Remove(long instanceId)
     {
         if (_rows.Remove(instanceId, out var row))
+        {
+            ProcessIconProvider.Forget(row);
             Processes.Remove(row);
+        }
         UpdateCounts();
     }
 

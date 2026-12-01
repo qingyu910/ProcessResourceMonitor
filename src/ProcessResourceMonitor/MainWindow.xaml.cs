@@ -458,6 +458,7 @@ public partial class MainWindow : Window
 
         UpdateHero(row);
         row.RequestIcon();
+        ProcessIconProvider.Promote(row);
         UpdateCardsAndStats();
         UpdateInfo();
         CpuChart.SetData(Array.Empty<ChartPoint>(), _viewFrom, _viewTo);

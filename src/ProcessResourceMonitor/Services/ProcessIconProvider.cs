@@ -10,16 +10,19 @@ namespace ProcessResourceMonitor.Services;
 
 /// <summary>
 /// 按可执行文件路径提取并缓存文件图标（SHGetFileInfo）。
-/// 返回的 BitmapSource 已 Freeze，可跨线程使用；加载走单线程队列，避免启动时并发扫盘。
+/// 所有请求进入单线程队列渐进加载；已选中行的请求会被提升到队首优先处理。
+/// 返回的 BitmapSource 已 Freeze，可跨线程使用。
 /// </summary>
 public static class ProcessIconProvider
 {
     private static readonly ConcurrentDictionary<string, ImageSource?> Cache =
         new(StringComparer.OrdinalIgnoreCase);
 
-    private static readonly ConcurrentQueue<(string Path, ProcessRowViewModel Row)> Pending = new();
-    private static readonly object PumpGate = new();
+    private static readonly object Gate = new();
+    private static readonly LinkedList<PendingItem> Pending = new();
     private static bool _pumping;
+
+    private sealed record PendingItem(string? Path, int Pid, ProcessRowViewModel Row);
 
     public static ImageSource? GetIcon(string? executablePath)
     {
@@ -27,21 +30,68 @@ public static class ProcessIconProvider
         return Cache.GetOrAdd(executablePath, Load);
     }
 
-    /// <summary>排队异步加载图标，完成后回填到行模型。</summary>
+    /// <summary>已知 exe 路径时直接入队加载；同一行只入队一次。</summary>
     public static void RequestIcon(string executablePath, ProcessRowViewModel row)
+        => Enqueue(new PendingItem(executablePath, row.Pid, row));
+
+    /// <summary>路径未知时入队探测（与图标加载共用串行队列，避免并发扫句柄）。</summary>
+    public static void RequestProbe(int pid, ProcessRowViewModel row)
+        => Enqueue(new PendingItem(null, pid, row));
+
+    private static void Enqueue(PendingItem item)
     {
-        if (Cache.TryGetValue(executablePath, out var cached))
+        if (item.Path is not null && Cache.TryGetValue(item.Path, out var cached))
         {
-            if (cached is not null) row.SetIcon(cached);
+            if (cached is not null) item.Row.SetIcon(cached);
             return;
         }
 
-        Pending.Enqueue((executablePath, row));
-        lock (PumpGate)
+        lock (Gate)
         {
-            if (_pumping) return;
-            _pumping = true;
+            foreach (var pending in Pending)
+            {
+                if (ReferenceEquals(pending.Row, item.Row)) return;
+            }
+            Pending.AddLast(item);
+            EnsurePumpLocked();
         }
+    }
+
+    /// <summary>把该行的待加载请求提升到队首（用于优先刷新已选中行）。</summary>
+    public static void Promote(ProcessRowViewModel row)
+    {
+        lock (Gate)
+        {
+            var node = Pending.First;
+            while (node is not null && !ReferenceEquals(node.Value.Row, row))
+                node = node.Next;
+            if (node is null || Pending.First == node) return;
+
+            Pending.Remove(node);
+            Pending.AddFirst(node);
+            EnsurePumpLocked();
+        }
+    }
+
+    /// <summary>行被移除时清掉其待加载请求。</summary>
+    public static void Forget(ProcessRowViewModel row)
+    {
+        lock (Gate)
+        {
+            var node = Pending.First;
+            while (node is not null)
+            {
+                var next = node.Next;
+                if (ReferenceEquals(node.Value.Row, row)) Pending.Remove(node);
+                node = next;
+            }
+        }
+    }
+
+    private static void EnsurePumpLocked()
+    {
+        if (_pumping || Pending.Count == 0) return;
+        _pumping = true;
         _ = Task.Run(Pump);
     }
 
@@ -49,23 +99,40 @@ public static class ProcessIconProvider
     {
         while (true)
         {
-            lock (PumpGate)
+            var batch = new List<PendingItem>(16);
+            lock (Gate)
             {
-                if (Pending.IsEmpty)
+                if (Pending.Count == 0)
                 {
                     _pumping = false;
                     return;
                 }
+                while (batch.Count < 16 && Pending.First is not null)
+                {
+                    batch.Add(Pending.First.Value);
+                    Pending.RemoveFirst();
+                }
             }
 
-            var batch = new List<(string Path, ProcessRowViewModel Row)>();
-            while (batch.Count < 16 && Pending.TryDequeue(out var item))
-                batch.Add(item);
-
-            foreach (var (path, row) in batch)
+            foreach (var item in batch)
             {
+                var path = item.Path;
+                if (path is null)
+                {
+                    try
+                    {
+                        path = ProcessDetailsProvider.GetExecutablePath(item.Pid);
+                    }
+                    catch
+                    {
+                        path = null;
+                    }
+                    if (string.IsNullOrWhiteSpace(path)) continue;
+                }
+
                 var icon = GetIcon(path);
                 if (icon is null) continue;
+                var row = item.Row;
                 Application.Current?.Dispatcher.BeginInvoke(new Action(() => row.SetIcon(icon)));
             }
         }
